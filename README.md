@@ -1,4 +1,4 @@
-# snapto
+# plonk
 
 Your iPhone, straight to your PC. Screenshots, links and files between iPhone and Windows in one tap.
 
