@@ -629,7 +629,7 @@
   function fitAll() { fit(); }
   function fit() {
     document.querySelectorAll('.fit').forEach(function (el) {
-      var s = Math.max(0.42, Math.min(1, el.clientWidth / 980, (innerHeight - 430) / 560));
+      var s = Math.max(0.42, Math.min(0.7, el.clientWidth / 980, (innerHeight - 430) / 560));
       el.style.setProperty('--s', s);
     });
   }
