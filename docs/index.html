@@ -331,11 +331,95 @@
   .b .status { color: #fff; }
   .ticket .city { font-size: 17px; }
   .steps { margin-top: 40px; }
+
+  /* ---------- Developer scenes ---------- */
+  .mono, .redbox, .code, .term { font-family: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace; }
+  .redbox { position: absolute; inset: 44px 0 0 0; background: #b3261e; color: #fff; padding: 14px 14px 0; font-family: -apple-system, "Segoe UI", sans-serif; }
+  .rb-title { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+  .rb-msg { margin-top: 8px; font-size: 13px; line-height: 1.35; font-weight: 600; }
+  .rb-src { margin-top: 12px; background: rgba(0,0,0,.22); border-radius: 8px; padding: 9px 10px; font: 10.5px/1.7 ui-monospace, Consolas, monospace; }
+  .rb-src .ln { opacity: .55; display: inline-block; width: 16px; }
+  .rb-src .ln.err { opacity: 1; color: #ffd2cc; }
+  .rb-src .k { color: #ffd2cc; }
+  .rb-src .p { color: #fff3c4; }
+  .rb-stack { margin-top: 12px; font-size: 11px; }
+  .rb-stack div { padding: 7px 0; border-top: 1px solid rgba(255,255,255,.18); font-weight: 600; }
+  .rb-stack span { display: block; font-weight: 400; opacity: .7; font: 10px/1.4 ui-monospace, Consolas, monospace; }
+  .rb-btns { position: absolute; left: 0; right: 0; bottom: 18px; display: flex; gap: 8px; padding: 0 14px; }
+  .rb-btns span { flex: 1; text-align: center; padding: 10px 0; border-radius: 10px; background: rgba(255,255,255,.16); font-size: 13px; font-weight: 600; }
+  .mini.rb { background: #b3261e; padding: 14px 6px 0; }
+  .mini.rb i { display: block; height: 4px; border-radius: 2px; background: rgba(255,255,255,.85); margin-bottom: 4px; }
+  .mini.rb i:first-child { width: 60%; height: 6px; background: #fff; }
+  .mini.rb i:nth-child(3) { width: 75%; }
+  .mini.rb b { display: block; height: 10px; margin-top: 5px; border-radius: 2px; background: rgba(0,0,0,.22); }
+  .mini.rb b:first-of-type { height: 22px; margin-top: 7px; }
+
+  .stage > .laptop:not([style]) .window { width: 520px; height: 278px; left: 16px; top: 14px; }
+  .ide { display: flex; height: calc(100% - 30px); }
+  .code { flex: 1; padding: 10px 0; font-size: 10.5px; line-height: 1.75; color: #d4d4d8; background: #1b1b1f; white-space: nowrap; overflow: hidden; }
+  .code div { padding: 0 10px; }
+  .code .ln { display: inline-block; width: 24px; color: #5c5c66; }
+  .code .hl { background: rgba(229,83,75,.18); box-shadow: inset 2px 0 0 #e5534b; }
+  .code .k { color: #c792ea; } .code .f { color: #82aaff; } .code .t { color: #7fdbca; }
+  .chat { width: 178px; border-left: 1px solid #34343a; padding: 10px; display: flex; flex-direction: column; gap: 8px; background: #202024; }
+  .chat-h { font-size: 10.5px; color: #9a9aa3; font-weight: 600; }
+  .chat .msg { align-self: flex-end; background: #2f3a52; color: #eef; padding: 7px 9px; border-radius: 10px 10px 2px 10px; font-size: 10.5px; line-height: 1.35; max-width: 150px; }
+  .chat .pasted { align-self: flex-end; width: 58px; height: 120px; margin-top: 0; border-radius: 6px; }
+  .chat .input { margin-top: auto; height: 28px; border-radius: 8px; border: 1px solid #3a3a40; background: #1b1b1f; padding: 6px 8px; }
+
+  .term { height: calc(100% - 30px); background: #121214; color: #d4d4d8; padding: 12px 14px; font-size: 11.5px; line-height: 1.7; }
+  .term .pr { color: #7fdbca; }
+  .term .dim { color: #6c6c76; }
+  .term .ok { color: #9ece6a; font-weight: 600; }
+  .term mark { color: #fff; background: transparent; padding: 1px 0; animation: sel var(--t) infinite; }
+
+  .site { padding: 10px 14px; color: #111; }
+  .s-nav { display: flex; justify-content: space-between; align-items: center; font-size: 14px; padding: 4px 0 14px; }
+  .s-nav i { width: 18px; height: 12px; border-top: 2px solid #111; border-bottom: 2px solid #111; position: relative; }
+  .s-nav i::after { content: ""; position: absolute; left: 0; right: 0; top: 3px; height: 2px; background: #111; }
+  .s-h { font-size: 26px; font-weight: 700; letter-spacing: -.02em; margin-bottom: 14px; }
+  .s-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #eee; }
+  .s-item em { width: 44px; height: 44px; border-radius: 10px; background: linear-gradient(135deg, #ffd7a8, #f59e6b); }
+  .s-item:nth-of-type(3) em { background: linear-gradient(135deg, #b9d7ff, #6aa0f5); }
+  .s-item span { flex: 1; }
+  .s-item span i { display: block; height: 7px; border-radius: 4px; background: #e6e6e9; margin: 4px 0; }
+  .s-item span i:last-child { width: 60%; }
+  .s-item b { font-size: 13px; }
+  .s-btn { margin-top: 18px; text-align: center; padding: 13px 0; border-radius: 12px; background: #111; color: #fff; font-weight: 600; font-size: 14px; }
+
+  .tabs { margin-top: 44px; display: inline-flex; padding: 4px; gap: 4px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+  .tabs button { all: unset; cursor: pointer; padding: 9px 16px; border-radius: 9px; font-size: 15px; font-weight: 600; color: var(--muted); }
+  .tabs button[aria-selected="true"] { background: #26262c; color: var(--ink); }
+  .tab-cap { margin-top: 14px; color: var(--muted); font-size: 16px; min-height: 24px; }
+  .demos { width: 100%; }
+  .demos .demo { margin-top: 28px; }
+  .demos[data-mode="a"] .demo.b, .demos[data-mode="b"] .demo:not(.b) { display: none; }
+  .lede { max-width: 46ch; }
+  .island { width: 72px; margin-left: -36px; }
+  .status { padding: 4px 18px 0 26px; font-size: 12px; }
+  main { padding-top: 24px; }
+  .facts div { min-width: 140px; }
+  .demo:not(.b) .screen-ios { background: #b3261e; }
+  .demo:not(.b) .status { color: #fff; }
+
+  .logo { display: inline-flex; align-items: center; gap: 10px; }
+  .logo .mark { width: 26px; height: 26px; border-radius: 8px; background: #f3f3f5; position: relative; }
+  .logo .mark::after { content: ""; position: absolute; left: 7px; top: 9px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 -6px 0 -3px rgba(76,141,255,.5); }
+  .ios-home { background: radial-gradient(120% 70% at 20% 0%, #3a3f78 0%, transparent 60%), radial-gradient(100% 70% at 90% 100%, #6b3a6e 0%, transparent 60%), linear-gradient(170deg, #1b1e3a, #12121e); }
+  .ios-home .grid-apps { top: 62px; left: 14px; right: 14px; gap: 14px 8px; }
+  .app-i { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .app-i small { font-size: 8.5px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  .sq { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.18); }
+  .sq svg { width: 24px; height: 24px; }
+  .ios-home .dock { background: rgba(255,255,255,.14); backdrop-filter: blur(14px); }
+  .ti { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 5px; }
+  .ti svg { width: 17px; height: 17px; }
+  .b .status { color: #fff; }
 </style>
 </head>
 <body>
   <header>
-    <div class="logo">plo<span>nk</span></div>
+    <div class="logo"><span class="mark"></span>plonk</div>
     <a class="gh" href="https://github.com/dotsystemsdevs/plonk" aria-label="plonk on GitHub">
       <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
       Star
@@ -344,53 +428,73 @@
 
   <main>
     <h1>Your iPhone, straight to your PC.</h1>
-    <p class="lede">Screenshots, links and files. One tap, and they're on the other screen.</p>
+    <p class="lede">Screenshot your app on your phone. It's already on your PC, ready to paste into your editor or AI chat.</p>
 
-    <!-- Scene A: screenshot from phone to PC -->
+    <div class="tabs" role="tablist"><button type="button" role="tab" data-m="a" aria-selected="true">iPhone &rarr; PC</button><button type="button" role="tab" data-m="b" aria-selected="false">PC &rarr; iPhone</button></div>
+    <p class="tab-cap" data-a="Screenshot your app. Double-tap the back. Paste with Ctrl+V." data-b="Copy your dev server URL. Triple-tap the back. It opens.">Screenshot your app. Double-tap the back. Paste with Ctrl+V.</p>
+    <div class="demos" data-mode="a">
+<!-- Scene A: screenshot from phone to PC -->
     <div class="demo" aria-label="A screenshot taken on the iPhone appears on the PC, ready to paste">
       <div class="fit"><div class="stage">
         <div class="iphone"><div class="bezel"><div class="screen-ios">
           <div class="island"></div>
           <div class="status"><span>14:02</span><span class="r"><span class="bars"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="batt"><b></b></span></span></div>
-          <div class="app">
-            <div class="nav">Your ticket</div>
-            <div class="ticket">
-              <div class="route"><span class="city">Stockholm</span><span class="city">Göteborg</span></div>
-              <div class="route"><span class="time">14:05</span><span class="time">17:12</span></div>
-              <div class="line"></div>
-              <div class="grid"><span>Car<b>4</b></span><span>Seat<b>32</b></span><span>Platform<b>12</b></span></div>
-              <div class="qr"></div>
+          <div class="redbox">
+            <div class="rb-title">Render Error</div>
+            <div class="rb-msg">TypeError: Cannot read property 'map' of undefined</div>
+            <div class="rb-src">
+              <span class="ln">41</span> <span class="k">const</span> rows = items<br>
+              <span class="ln err">42</span> &nbsp;&nbsp;.map(<span class="p">item</span> =&gt; (<br>
+              <span class="ln">43</span> &nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="k">Row</span> /&gt;
             </div>
-            <div class="rows"><div>Passenger <span>1 adult</span></div><div>Class <span>2nd</span></div></div>
+            <div class="rb-stack">
+              <div>CartList<span>src/cart/CartList.tsx:42</span></div>
+              <div>CheckoutScreen<span>src/screens/Checkout.tsx:18</span></div>
+              <div>App<span>src/App.tsx:9</span></div>
+            </div>
+            <div class="rb-btns"><span>Dismiss</span><span>Reload</span></div>
           </div>
           <div class="flash"></div>
-          <div class="thumb"><div class="mini"><div class="tk"><i></i><i></i><i></i><em></em></div><div class="rw"></div></div></div>
+          <div class="thumb"><div class="mini rb"><i></i><i></i><i></i><b></b><b></b><b></b></div></div>
           <div class="home-ind"></div>
         </div></div></div>
 
         <div class="tap"><div class="dots"><i></i><i></i></div>Double-tap the back</div>
-        <div class="fly"><div class="mini"><div class="tk"><i></i><i></i><i></i><em></em></div><div class="rw"></div></div></div>
+        <div class="fly"><div class="mini rb"><i></i><i></i><i></i><b></b><b></b><b></b></div></div>
 
         <div class="laptop">
           <div class="lid"><div class="screen-win">
             <div class="window">
-              <div class="titlebar"><span>Trip notes</span><span class="ctl"><i>&#8212;&#xFE0E;</i><i>&#9633;</i><i>&#10005;</i></span></div>
-              <div class="doc">
-                <p><strong>Weekend in Göteborg</strong></p>
-                <p>Train ticket:</p>
-                <div class="pasted"><div class="mini"><div class="tk"><i></i><i></i><i></i><em></em></div><div class="rw"></div></div></div>
-                <span class="caret"></span>
+              <div class="titlebar"><span>CartList.tsx - my-app</span><span class="ctl"><i>&#9472;</i><i>&#9633;</i><i>&#10005;</i></span></div>
+              <div class="ide">
+                <div class="code">
+                  <div><span class="ln">38</span><span class="k">export function</span> <span class="f">CartList</span>({ items }) {</div>
+                  <div><span class="ln">39</span>&nbsp;&nbsp;<span class="k">const</span> total = useTotal(items)</div>
+                  <div><span class="ln">40</span></div>
+                  <div><span class="ln">41</span>&nbsp;&nbsp;<span class="k">const</span> rows = items</div>
+                  <div class="hl"><span class="ln">42</span>&nbsp;&nbsp;&nbsp;&nbsp;.<span class="f">map</span>(item =&gt; (</div>
+                  <div><span class="ln">43</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="t">Row</span> key={item.id} /&gt;</div>
+                  <div><span class="ln">44</span>&nbsp;&nbsp;&nbsp;&nbsp;))</div>
+                  <div><span class="ln">45</span>&nbsp;&nbsp;<span class="k">return</span> &lt;<span class="t">List</span>&gt;{rows}&lt;/<span class="t">List</span>&gt;</div>
+                  <div><span class="ln">46</span>}</div>
+                </div>
+                <div class="chat">
+                  <div class="chat-h">Chat</div>
+                  <div class="msg">Why does this crash on my phone?</div>
+                  <div class="pasted"><div class="mini rb"><i></i><i></i><i></i><b></b><b></b><b></b></div></div>
+                  <div class="input"><span class="caret"></span></div>
+                </div>
               </div>
             </div>
             <div class="toast">
               <div class="hd"><span class="plonk-ico"></span>plonk</div>
               <div class="bd">
-                <div class="tn"><div class="mini"><div class="tk"><i></i><i></i><i></i><em></em></div><div class="rw"></div></div></div>
+                <div class="tn"><div class="mini rb"><i></i><i></i><i></i><b></b><b></b><b></b></div></div>
                 <div><b>Screenshot from iPhone</b><span>Copied. Paste with Ctrl+V</span></div>
               </div>
             </div>
             <div class="taskbar">
-              <span class="ico w"></span><span class="ico s"></span><span class="ico f"></span><span class="ico e"></span>
+              <span class="ico w"></span><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></span><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="#f0c24a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="#8ab4ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg></span><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-6-6-6M12 19h8"/></svg></span>
               <div class="tray"><span class="plonk-ico"></span><span>14:02<br>30/12/2026</span></div>
             </div>
           </div></div>
@@ -398,6 +502,53 @@
           <div class="keys"><kbd>Ctrl</kbd>+<kbd>V</kbd></div>
         </div>
       </div></div>
+    </div>
+
+    <div class="demo b" aria-label="A link copied on the PC opens in Safari on the iPhone">
+      <div class="fit"><div class="stage">
+        <div class="laptop" style="left:10px;right:auto">
+          <div class="lid"><div class="screen-win">
+            <div class="window">
+              <div class="titlebar"><span>Terminal</span><span class="ctl"><i>&#9472;</i><i>&#9633;</i><i>&#10005;</i></span></div>
+              <div class="term">
+                <div><span class="pr">~/my-app</span> $ npm run dev</div>
+                <div class="dim">&gt; my-app@0.4.0 dev</div>
+                <div class="dim">&gt; vite --host</div>
+                <div>&nbsp;</div>
+                <div>&nbsp;&nbsp;<span class="ok">VITE v6.2.0</span> ready in 412 ms</div>
+                <div>&nbsp;</div>
+                <div>&nbsp;&nbsp;Local:&nbsp;&nbsp;&nbsp;http://localhost:5173/</div>
+                <div>&nbsp;&nbsp;Network: <mark>http://192.168.0.12:5173/</mark></div>
+              </div>
+            </div>
+            <div class="taskbar">
+              <span class="ico w"></span><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></span><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="#f0c24a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="#8ab4ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg></span><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-6-6-6M12 19h8"/></svg></span>
+              <div class="tray"><span class="plonk-ico"></span><span>14:06<br>30/12/2026</span></div>
+            </div>
+          </div></div>
+          <div class="base"></div>
+          <div class="keys"><kbd>Ctrl</kbd>+<kbd>C</kbd></div>
+        </div>
+
+        <div class="tap"><div class="dots"><i></i><i></i><i></i></div>Triple-tap the back</div>
+
+        <div class="iphone"><div class="bezel"><div class="screen-ios">
+          <div class="ios-home">
+            <div class="grid-apps"><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#30d158,#1fa84a)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><small>Messages</small></div><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#ff453a,#d62d24)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><small>Calendar</small></div><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#ff9f0a,#ff6a3d)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span><small>Photos</small></div><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#8e8e93,#5a5a5f)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span><small>Camera</small></div><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#64d2ff,#2b9be0)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4z"/><path d="M8 2v16M16 6v16"/></svg></span><small>Maps</small></div><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#4aa8ff,#1f6feb)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span><small>Weather</small></div><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#3a3a3c,#1c1c1e)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span><small>Clock</small></div><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#ffd60a,#f0b400)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg></span><small>Notes</small></div><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#2c2c2e,#111)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-6-6-6M12 19h8"/></svg></span><small>Terminal</small></div><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#5e5ce6,#3a38c4)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg></span><small>Editor</small></div><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#0a84ff,#0060df)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></span><small>Mail</small></div><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#98989d,#636366)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></span><small>Settings</small></div></div>
+            <div class="dock"><span class="sq" style="background:linear-gradient(160deg,#30d158,#1fa84a)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span><span class="sq" style="background:linear-gradient(160deg,#0a84ff,#0060df)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36z"/></svg></span><span class="sq" style="background:linear-gradient(160deg,#30d158,#1fa84a)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><span class="sq" style="background:linear-gradient(160deg,#ff375f,#d81b45)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span></div>
+          </div>
+          <div class="island"></div>
+          <div class="status"><span>14:06</span><span class="r"><span class="bars"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="batt"><b></b></span></span></div>
+          <div class="banner"><span class="plonk-ico"></span><div><b>plonk</b><span>Link from your PC</span></div></div>
+          <div class="safari">
+            <div class="site"><div class="s-nav"><b>my-app</b><i></i></div><div class="s-h">Checkout</div><div class="s-item"><em></em><span><i></i><i></i></span><b>$24</b></div><div class="s-item"><em></em><span><i></i><i></i></span><b>$12</b></div><div class="s-btn">Pay $36</div></div>
+            <div class="bar">192.168.0.12</div>
+          </div>
+          <div class="home-ind"></div>
+        </div></div></div>
+      </div></div>
+    </div>
+
     </div>
 
     <div class="actions">
@@ -417,49 +568,6 @@
       <div><b>0</b><span>cloud servers</span></div>
     </div>
 
-    <!-- Scene B: link from PC to phone -->
-    <h2 class="section">And the other way.</h2>
-    <p class="section-lede">Copy a link on your PC. Tap your phone three times. It opens.</p>
-    <div class="demo b" aria-label="A link copied on the PC opens in Safari on the iPhone">
-      <div class="fit"><div class="stage">
-        <div class="laptop" style="left:10px;right:auto">
-          <div class="lid"><div class="screen-win">
-            <div class="window">
-              <div class="browser-bar"><span class="url"><mark>trailguide.example/kungsleden-in-5-days</mark></span></div>
-              <div class="page">
-                <h3>Kungsleden in 5 days</h3>
-                <div class="img"></div>
-                <i></i><i></i><i></i>
-              </div>
-            </div>
-            <div class="taskbar">
-              <span class="ico w"></span><span class="ico s"></span><span class="ico f"></span><span class="ico e"></span>
-              <div class="tray"><span class="plonk-ico"></span><span>14:06<br>30/12/2026</span></div>
-            </div>
-          </div></div>
-          <div class="base"></div>
-          <div class="keys"><kbd>Ctrl</kbd>+<kbd>C</kbd></div>
-        </div>
-
-        <div class="tap"><div class="dots"><i></i><i></i><i></i></div>Triple-tap the back</div>
-
-        <div class="iphone"><div class="bezel"><div class="screen-ios">
-          <div class="ios-home">
-            <div class="grid-apps"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-            <div class="dock"><i></i><i></i><i></i><i></i></div>
-          </div>
-          <div class="island"></div>
-          <div class="status"><span>14:06</span><span class="r"><span class="bars"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="batt"><b></b></span></span></div>
-          <div class="banner"><span class="plonk-ico"></span><div><b>plonk</b><span>Link from your PC</span></div></div>
-          <div class="safari">
-            <div class="page"><h3>Kungsleden in 5 days</h3><div class="img"></div><i></i><i></i><i></i><i></i><i></i></div>
-            <div class="bar">trailguide.example</div>
-          </div>
-          <div class="home-ind"></div>
-        </div></div></div>
-      </div></div>
-    </div>
-
     <ol class="steps">
       <li><h3>Install on your PC</h3><p>It sits quietly next to the clock.</p></li>
       <li><h3>Scan the code</h3><p>Point your iPhone camera at the code on your PC. That's the setup.</p></li>
@@ -476,7 +584,7 @@
     </section>
 
     <section class="closing">
-      <h2>Stop emailing yourself.</h2>
+      <h2>Stop messaging yourself.</h2>
       <div class="actions">
         <a class="btn primary" href="https://github.com/dotsystemsdevs/plonk/releases/latest">Download for Windows</a>
       </div>
@@ -485,12 +593,24 @@
   </main>
 
   <footer>
-    <span>Open source, MIT license. Works with LocalSend.</span>
+    <span>Open source, MIT license. Works with LocalSend. Icons by Lucide.</span>
     <a href="https://github.com/dotsystemsdevs/plonk">github.com/dotsystemsdevs/plonk</a>
   </footer>
 
 <script>
+  (function () {
+    var box = document.querySelector('.demos'), cap = document.querySelector('.tab-cap'), btns = document.querySelectorAll('.tabs button'), auto = true;
+    function show(m) {
+      box.dataset.mode = m; cap.textContent = cap.dataset[m];
+      btns.forEach(function (b) { b.setAttribute('aria-selected', b.dataset.m === m); });
+      fitAll();
+    }
+    btns.forEach(function (b) { b.addEventListener('click', function () { auto = false; show(b.dataset.m); }); });
+    setInterval(function () { if (auto) show(box.dataset.mode === 'a' ? 'b' : 'a'); }, 8000);
+  })();
+
   // Scale the fixed-size demo stages to the available width.
+  function fitAll() { fit(); }
   function fit() {
     document.querySelectorAll('.fit').forEach(function (el) {
       var s = Math.min(1, el.clientWidth / 980);
