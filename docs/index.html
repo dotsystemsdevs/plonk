@@ -436,6 +436,25 @@
   .steps p.path { font: 12.5px/1.5 ui-monospace, Consolas, monospace; color: var(--ink); background: #1b1b20; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; margin: 8px 0 4px; }
   .steps b { color: var(--ink); font-weight: 600; }
   @media (max-width: 720px) { .steps { max-width: 380px; } }
+
+  /* ---------- One screen ---------- */
+  body { min-height: 100vh; }
+  header { padding: 18px 0; }
+  main { flex: 1; padding: 4px 0 16px; }
+  h1 { font-size: clamp(34px, 4.6vw, 54px); max-width: none; }
+  .lede { margin-top: 10px; font-size: 18px; }
+  .tabs { margin-top: 20px; }
+  .demos .demo { margin: 18px 0 18px; }
+  .small { margin-top: 10px; font-size: 13px; }
+  .btn { padding: 13px 24px; font-size: 16px; }
+  .steps { margin-top: 22px; max-width: 980px; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .steps li { flex-direction: row; align-items: center; gap: 14px; padding: 12px 16px; text-align: left; border-radius: 14px; }
+  .si { width: 40px; height: 40px; border-radius: 11px; margin: 0; flex: none; }
+  .si svg { width: 20px; height: 20px; }
+  .steps h3 { font-size: 15px; }
+  .steps p { margin-top: 1px; font-size: 13px; line-height: 1.4; }
+  footer { padding: 12px 0 16px; font-size: 12.5px; }
+  @media (max-width: 720px) { .steps { grid-template-columns: 1fr; max-width: 420px; } }
 </style>
 </head>
 <body>
@@ -582,9 +601,9 @@
     <p class="small">Free and open source. No account, no cloud.</p>
 
     <ol class="steps">
-      <li><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 7v6M9 10l3 3 3-3M8 21h8M12 17v4"/></svg></span><h3>Install</h3><p>Download plonk on your PC. It sits next to the clock.</p></li>
-      <li><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx=".5"/><rect x="13" y="13" width="4" height="4" rx=".5"/><path d="M13 7h4v2M7 15v2h2"/></svg></span><h3>Scan</h3><p>Point your iPhone camera at the code on your PC. Two shortcuts are added.</p></li>
-      <li><span class="si tapi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/></svg><i></i><i></i></span><h3>Tap</h3><p>Turn on Back Tap once:</p><p class="path">Settings &rsaquo; Accessibility &rsaquo; Touch &rsaquo; Back Tap</p><p>Double Tap: <b>Send to PC</b><br>Triple Tap: <b>Get from PC</b></p></li>
+      <li><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 7v6M9 10l3 3 3-3M8 21h8M12 17v4"/></svg></span><div><h3>Install</h3><p>Download plonk on your PC.</p></div></li>
+      <li><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx=".5"/><rect x="13" y="13" width="4" height="4" rx=".5"/><path d="M13 7h4v2M7 15v2h2"/></svg></span><div><h3>Scan</h3><p>The code, with your iPhone camera.</p></div></li>
+      <li><span class="si tapi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/></svg><i></i><i></i></span><div><h3>Tap</h3><p>Turn on Back Tap in Settings &rsaquo; Accessibility &rsaquo; Touch.</p></div></li>
     </ol>
 
     </main>
@@ -610,7 +629,7 @@
   function fitAll() { fit(); }
   function fit() {
     document.querySelectorAll('.fit').forEach(function (el) {
-      var s = Math.min(1, el.clientWidth / 980);
+      var s = Math.max(0.42, Math.min(1, el.clientWidth / 980, (innerHeight - 430) / 560));
       el.style.setProperty('--s', s);
     });
   }
