@@ -204,10 +204,9 @@
   .page .img::after { content: ""; position: absolute; left: -10%; right: -10%; bottom: -30px; height: 70px; border-radius: 50%; background: #3c6448; }
   .page i { display: block; height: 7px; border-radius: 4px; background: #e4e4e4; margin-bottom: 7px; }
   .page i:nth-child(4) { width: 85%; } .page i:nth-child(5) { width: 60%; }
-  .b .keys { right: auto; left: 210px; animation-name: keysB; }
+  .b .keys { animation-name: keysB; }
 
-  .b .iphone { left: auto; right: 40px; }
-  .b .tap { left: auto; right: 330px; animation-name: tapB; }
+  .b .tap { animation-name: tapB; }
   .safari { position: absolute; inset: 44px 0 0 0; background: #fff; opacity: 0; animation: safari var(--t) infinite; }
   .safari .page { padding: 12px 14px; }
   .safari .page h3 { font-size: 19px; }
@@ -354,7 +353,7 @@
   .mini.rb b { display: block; height: 10px; margin-top: 5px; border-radius: 2px; background: rgba(0,0,0,.22); }
   .mini.rb b:first-of-type { height: 22px; margin-top: 7px; }
 
-  .stage > .laptop:not([style]) .window { width: 520px; height: 278px; left: 16px; top: 14px; }
+  .demo:not(.b) .laptop .window { width: 520px; height: 278px; left: 16px; top: 14px; }
   .ide { display: flex; height: calc(100% - 30px); }
   .code { flex: 1; padding: 10px 0; font-size: 10.5px; line-height: 1.75; color: #d4d4d8; background: #1b1b1f; white-space: nowrap; overflow: hidden; }
   .code div { padding: 0 10px; }
@@ -420,6 +419,23 @@
   .steps h3 { font-size: 20px; }
   .steps p { font-size: 15px; }
   main { padding-bottom: 96px; }
+  .tabs { margin-bottom: 4px; }
+  .flylink { position: absolute; left: 520px; top: 268px; z-index: 20; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; background: #f3f3f5; color: #111; font: 600 12px/1 ui-monospace, Consolas, monospace; box-shadow: 0 12px 30px rgba(0,0,0,.45); opacity: 0; animation: flylink var(--t) infinite cubic-bezier(.55,0,.25,1); }
+  .flylink svg { width: 14px; height: 14px; color: var(--accent); }
+  @keyframes flylink { 0%,42% {opacity:0; transform:translate(0,0) scale(1)} 44% {opacity:1} 56% {opacity:1; transform:translate(-430px,-150px) scale(.85)} 60%,100% {opacity:0; transform:translate(-430px,-150px) scale(.7)} }
+  @media (prefers-reduced-motion: reduce) { .flylink { animation: none; opacity: 0; } }
+  .steps { max-width: 900px; gap: 20px; align-items: stretch; }
+  .steps li { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 28px 22px 24px; display: flex; flex-direction: column; align-items: center; }
+  .steps li::before { display: none; }
+  .si { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: #1d1d22; border: 1px solid #2c2c33; color: var(--ink); margin-bottom: 16px; position: relative; }
+  .si svg { width: 26px; height: 26px; }
+  .tapi i { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; animation: ring 2.4s infinite; }
+  .tapi i:nth-of-type(2) { animation-delay: .35s; }
+  @keyframes ring { 0% { opacity: .9; transform: scale(1); } 60%,100% { opacity: 0; transform: scale(5); } }
+  .steps p { margin-top: 6px; }
+  .steps p.path { font: 12.5px/1.5 ui-monospace, Consolas, monospace; color: var(--ink); background: #1b1b20; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; margin: 8px 0 4px; }
+  .steps b { color: var(--ink); font-weight: 600; }
+  @media (max-width: 720px) { .steps { max-width: 380px; } }
 </style>
 </head>
 <body>
@@ -436,7 +452,6 @@
     <p class="lede">Screenshot on your phone. Paste on your PC.</p>
 
     <div class="tabs" role="tablist"><button type="button" role="tab" data-m="a" aria-selected="true">iPhone &rarr; PC</button><button type="button" role="tab" data-m="b" aria-selected="false">PC &rarr; iPhone</button></div>
-    <p class="tab-cap" data-a="Screenshot your app. Double-tap the back. Paste with Ctrl+V." data-b="Copy your dev server URL. Triple-tap the back. It opens.">Screenshot your app. Double-tap the back. Paste with Ctrl+V.</p>
     <div class="demos" data-mode="a">
 <!-- Scene A: screenshot from phone to PC -->
     <div class="demo" aria-label="A screenshot taken on the iPhone appears on the PC, ready to paste">
@@ -511,7 +526,7 @@
 
     <div class="demo b" aria-label="A link copied on the PC opens in Safari on the iPhone">
       <div class="fit"><div class="stage">
-        <div class="laptop" style="left:10px;right:auto">
+        <div class="laptop">
           <div class="lid"><div class="screen-win">
             <div class="window">
               <div class="titlebar"><span>Terminal</span><span class="ctl"><i>&#9472;</i><i>&#9633;</i><i>&#10005;</i></span></div>
@@ -536,6 +551,7 @@
         </div>
 
         <div class="tap"><div class="dots"><i></i><i></i><i></i></div>Triple-tap the back</div>
+        <div class="flylink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>192.168.0.12:5173</div>
 
         <div class="iphone"><div class="bezel"><div class="screen-ios">
           <div class="ios-home">
@@ -566,9 +582,9 @@
     <p class="small">Free and open source. No account, no cloud.</p>
 
     <ol class="steps">
-      <li><h3>Install</h3><p>On your PC.</p></li>
-      <li><h3>Scan</h3><p>The code, with your iPhone.</p></li>
-      <li><h3>Tap</h3><p>The back of your phone.</p></li>
+      <li><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 7v6M9 10l3 3 3-3M8 21h8M12 17v4"/></svg></span><h3>Install</h3><p>Download plonk on your PC. It sits next to the clock.</p></li>
+      <li><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx=".5"/><rect x="13" y="13" width="4" height="4" rx=".5"/><path d="M13 7h4v2M7 15v2h2"/></svg></span><h3>Scan</h3><p>Point your iPhone camera at the code on your PC. Two shortcuts are added.</p></li>
+      <li><span class="si tapi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/></svg><i></i><i></i></span><h3>Tap</h3><p>Turn on Back Tap once:</p><p class="path">Settings &rsaquo; Accessibility &rsaquo; Touch &rsaquo; Back Tap</p><p>Double Tap: <b>Send to PC</b><br>Triple Tap: <b>Get from PC</b></p></li>
     </ol>
 
     </main>
@@ -580,9 +596,9 @@
 
 <script>
   (function () {
-    var box = document.querySelector('.demos'), cap = document.querySelector('.tab-cap'), btns = document.querySelectorAll('.tabs button'), auto = true;
+    var box = document.querySelector('.demos'), btns = document.querySelectorAll('.tabs button'), auto = true;
     function show(m) {
-      box.dataset.mode = m; cap.textContent = cap.dataset[m];
+      box.dataset.mode = m;
       btns.forEach(function (b) { b.setAttribute('aria-selected', b.dataset.m === m); });
       fitAll();
     }
