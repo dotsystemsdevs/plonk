@@ -491,6 +491,7 @@
   .steps h3 { display: flex; align-items: center; gap: 8px; font-size: 16px; }
   .steps .n { width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: #0b0b0d; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
   .steps p { font-size: 14px; }
+  .demos .demo { margin-top: 26px; }
 </style>
 </head>
 <body>
@@ -506,14 +507,13 @@
     <h1>Your iPhone, straight to your PC.</h1>
     <p class="lede">Screenshot on your phone. Paste on your PC.</p>
 
-    <div class="tabs" role="tablist"><button type="button" role="tab" data-m="a" aria-selected="true">iPhone &rarr; PC</button><button type="button" role="tab" data-m="b" aria-selected="false">PC &rarr; iPhone</button></div>
     <div class="demos" data-mode="a">
 <!-- Scene A: screenshot from phone to PC -->
     <div class="demo" aria-label="A screenshot taken on the iPhone appears on the PC, ready to paste">
       <div class="fit"><div class="stage">
         <div class="iphone"><div class="bezel"><div class="screen-ios">
           <div class="island"></div>
-          <div class="status"><span>14:02</span><span class="r"><span class="bars"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="batt"><b></b></span></span></div>
+          
           <div class="dapp"><div class="d-h">Checkout</div><div class="d-row"><em></em><span>Running shoes<small>Size 39</small></span><b>$24</b></div><div class="d-row"><em class="e2"></em><span>Water bottle<small>0.75 l</small></span><b>$12</b></div><div class="d-tot"><span>Total</span><b>$36</b></div><div class="d-btn">Pay $36</div></div>
           <div class="flash"></div>
           <div class="thumb"><div class="mini dk"><i></i><b></b><b></b><u></u></div></div>
@@ -597,7 +597,7 @@
         <div class="iphone"><div class="bezel"><div class="screen-ios">
           <div class="lock"><div class="l-date">Wednesday 30 December</div><div class="l-time">14:06</div></div>
           <div class="island"></div>
-          <div class="status"><span>14:06</span><span class="r"><span class="bars"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="batt"><b></b></span></span></div>
+          
           <div class="banner"><span class="plonk-ico"></span><div><b>plonk</b><span>Link from your PC</span></div></div>
           <div class="safari">
             <div class="site"><div class="s-nav"><b>my-app</b><i></i></div><div class="s-h">Checkout</div><div class="s-item"><em></em><span><i></i><i></i></span><b>$24</b></div><div class="s-item"><em></em><span><i></i><i></i></span><b>$12</b></div><div class="s-btn">Pay $36</div></div>
@@ -634,10 +634,10 @@
 
 <script>
   (function () {
-    var box = document.querySelector('.demos'), btns = document.querySelectorAll('.tabs button'), auto = true;
+    var box = document.querySelector('.demos'), btns = [], auto = true;
     function show(m) {
       box.dataset.mode = m;
-      btns.forEach(function (b) { b.setAttribute('aria-selected', b.dataset.m === m); });
+      [].forEach.call(btns, function (b) { b.setAttribute('aria-selected', b.dataset.m === m); });
       fitAll();
     }
     btns.forEach(function (b) { b.addEventListener('click', function () { auto = false; show(b.dataset.m); }); });
