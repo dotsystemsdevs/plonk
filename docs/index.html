@@ -415,6 +415,11 @@
   .ti { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 5px; }
   .ti svg { width: 17px; height: 17px; }
   .b .status { color: #fff; }
+  .steps { margin-top: 88px; max-width: 640px; text-align: center; gap: 24px; }
+  .steps li::before { margin: 0 auto 10px; }
+  .steps h3 { font-size: 20px; }
+  .steps p { font-size: 15px; }
+  main { padding-bottom: 96px; }
 </style>
 </head>
 <body>
@@ -428,7 +433,7 @@
 
   <main>
     <h1>Your iPhone, straight to your PC.</h1>
-    <p class="lede">Screenshot your app on your phone. It's already on your PC, ready to paste into your editor or AI chat.</p>
+    <p class="lede">Screenshot on your phone. Paste on your PC.</p>
 
     <div class="tabs" role="tablist"><button type="button" role="tab" data-m="a" aria-selected="true">iPhone &rarr; PC</button><button type="button" role="tab" data-m="b" aria-selected="false">PC &rarr; iPhone</button></div>
     <p class="tab-cap" data-a="Screenshot your app. Double-tap the back. Paste with Ctrl+V." data-b="Copy your dev server URL. Triple-tap the back. It opens.">Screenshot your app. Double-tap the back. Paste with Ctrl+V.</p>
@@ -556,44 +561,20 @@
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.5v7H3zM11.5 4.4 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z"/></svg>
         Download for Windows
       </a>
-      <a class="btn ghost" href="https://github.com/dotsystemsdevs/plonk">View source</a>
+      
     </div>
-    <div class="install"><code>winget install plonk</code><button type="button" onclick="navigator.clipboard.writeText('winget install plonk');this.textContent='Copied'">Copy</button></div>
-    <p class="small">Free. Windows 10 and 11. Your iPhone needs nothing from the App Store.</p>
-
-    <div class="facts">
-      <div><b>1 tap</b><span>to send</span></div>
-      <div><b>0</b><span>accounts</span></div>
-      <div><b>0</b><span>ads or trackers</span></div>
-      <div><b>0</b><span>cloud servers</span></div>
-    </div>
+    <p class="small">Free and open source. No account, no cloud.</p>
 
     <ol class="steps">
-      <li><h3>Install on your PC</h3><p>It sits quietly next to the clock.</p></li>
-      <li><h3>Scan the code</h3><p>Point your iPhone camera at the code on your PC. That's the setup.</p></li>
-      <li><h3>Tap the back of your phone</h3><p>Two taps sends your last screenshot. Three taps brings what you copied on the PC.</p></li>
+      <li><h3>Install</h3><p>On your PC.</p></li>
+      <li><h3>Scan</h3><p>The code, with your iPhone.</p></li>
+      <li><h3>Tap</h3><p>The back of your phone.</p></li>
     </ol>
 
-    <section class="faq">
-      <h2>Questions</h2>
-      <details><summary>How is this different from AirDrop?</summary><p>AirDrop only works between Apple devices. plonk does the same thing between an iPhone and a Windows PC, and puts what you send straight into your clipboard.</p></details>
-      <details><summary>Do I need an app on my iPhone?</summary><p>No. plonk uses Shortcuts, which is already on your iPhone. Scan the code on your PC once and you're set.</p></details>
-      <details><summary>Does anything go through the internet?</summary><p>No. Your phone talks directly to your PC on your own wifi. No account, no cloud, no tracking.</p></details>
-      <details><summary>Why does Windows warn me when I install it?</summary><p>plonk is free and not signed with a paid certificate, so Windows shows "unknown publisher" the first time. Click More info, then Run anyway. The code is open on GitHub for anyone to check.</p></details>
-      <details><summary>Does it work with LocalSend?</summary><p>Yes. plonk speaks the open LocalSend protocol, so the LocalSend app can send to it too.</p></details>
-    </section>
-
-    <section class="closing">
-      <h2>Stop messaging yourself.</h2>
-      <div class="actions">
-        <a class="btn primary" href="https://github.com/dotsystemsdevs/plonk/releases/latest">Download for Windows</a>
-      </div>
-      <p class="promise"><strong>No account. No cloud. Nothing leaves your wifi.</strong></p>
-    </section>
-  </main>
+    </main>
 
   <footer>
-    <span>Open source, MIT license. Works with LocalSend. Icons by Lucide.</span>
+    <span>MIT license. Icons by Lucide.</span>
     <a href="https://github.com/dotsystemsdevs/plonk">github.com/dotsystemsdevs/plonk</a>
   </footer>
 
