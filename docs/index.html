@@ -455,6 +455,39 @@
   .steps p { margin-top: 1px; font-size: 13px; line-height: 1.4; }
   footer { padding: 12px 0 16px; font-size: 12.5px; }
   @media (max-width: 720px) { .steps { grid-template-columns: 1fr; max-width: 420px; } }
+
+  /* ---------- Simple dark phone ---------- */
+  .demo:not(.b) .screen-ios { background: #0f0f12; }
+  .dapp { position: absolute; inset: 44px 0 0 0; padding: 14px 16px; color: #f3f3f5; }
+  .d-h { font-size: 26px; font-weight: 700; letter-spacing: -.02em; margin: 4px 0 18px; }
+  .d-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #222228; }
+  .d-row em { width: 46px; height: 46px; border-radius: 12px; background: #26262c; flex: none; }
+  .d-row em.e2 { background: #1f2a3d; }
+  .d-row span { flex: 1; font-size: 14px; font-weight: 600; }
+  .d-row small { display: block; font-size: 12px; font-weight: 400; color: #8e8e96; }
+  .d-row b { font-size: 14px; }
+  .d-tot { display: flex; justify-content: space-between; padding: 14px 0; border-top: 1px solid #222228; font-size: 15px; color: #8e8e96; }
+  .d-tot b { color: #f3f3f5; }
+  .d-btn { position: absolute; left: 16px; right: 16px; bottom: 24px; text-align: center; padding: 14px 0; border-radius: 14px; background: #f3f3f5; color: #111; font-weight: 600; font-size: 15px; }
+  .mini.dk { background: #0f0f12; padding: 14px 6px 0; position: relative; }
+  .mini.dk i { display: block; width: 55%; height: 6px; border-radius: 3px; background: #f3f3f5; margin-bottom: 8px; }
+  .mini.dk b { display: block; height: 14px; border-radius: 3px; background: #26262c; margin-bottom: 5px; }
+  .mini.dk u { position: absolute; left: 6px; right: 6px; bottom: 8px; height: 10px; border-radius: 3px; background: #f3f3f5; }
+  .b .screen-ios { background: #000; }
+  .lock { position: absolute; inset: 0; background: linear-gradient(180deg, #15161c, #050507); color: #f3f3f5; text-align: center; padding-top: 70px; }
+  .l-date { font-size: 13px; font-weight: 600; opacity: .8; }
+  .l-time { font-size: 72px; font-weight: 700; letter-spacing: -.03em; line-height: 1; margin-top: 2px; }
+  .safari { background: #0f0f12; }
+  .site { color: #f3f3f5; }
+  .s-nav i, .s-nav i::after { border-color: #f3f3f5; background: #f3f3f5; }
+  .s-nav i { background: transparent; }
+  .s-item { border-top-color: #222228; }
+  .s-item em { background: #26262c !important; }
+  .s-item span i { background: #26262c; }
+  .s-btn { background: #f3f3f5; color: #111; }
+  .safari .bar { background: rgba(40,40,46,.95); color: #f3f3f5; }
+  .banner { background: rgba(40,40,46,.96); color: #f3f3f5; }
+  .banner span { color: #9a9aa3; }
 </style>
 </head>
 <body>
@@ -478,28 +511,14 @@
         <div class="iphone"><div class="bezel"><div class="screen-ios">
           <div class="island"></div>
           <div class="status"><span>14:02</span><span class="r"><span class="bars"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="batt"><b></b></span></span></div>
-          <div class="redbox">
-            <div class="rb-title">Render Error</div>
-            <div class="rb-msg">TypeError: Cannot read property 'map' of undefined</div>
-            <div class="rb-src">
-              <span class="ln">41</span> <span class="k">const</span> rows = items<br>
-              <span class="ln err">42</span> &nbsp;&nbsp;.map(<span class="p">item</span> =&gt; (<br>
-              <span class="ln">43</span> &nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="k">Row</span> /&gt;
-            </div>
-            <div class="rb-stack">
-              <div>CartList<span>src/cart/CartList.tsx:42</span></div>
-              <div>CheckoutScreen<span>src/screens/Checkout.tsx:18</span></div>
-              <div>App<span>src/App.tsx:9</span></div>
-            </div>
-            <div class="rb-btns"><span>Dismiss</span><span>Reload</span></div>
-          </div>
+          <div class="dapp"><div class="d-h">Checkout</div><div class="d-row"><em></em><span>Running shoes<small>Size 39</small></span><b>$24</b></div><div class="d-row"><em class="e2"></em><span>Water bottle<small>0.75 l</small></span><b>$12</b></div><div class="d-tot"><span>Total</span><b>$36</b></div><div class="d-btn">Pay $36</div></div>
           <div class="flash"></div>
-          <div class="thumb"><div class="mini rb"><i></i><i></i><i></i><b></b><b></b><b></b></div></div>
+          <div class="thumb"><div class="mini dk"><i></i><b></b><b></b><u></u></div></div>
           <div class="home-ind"></div>
         </div></div></div>
 
         <div class="tap"><div class="dots"><i></i><i></i></div>Double-tap the back</div>
-        <div class="fly"><div class="mini rb"><i></i><i></i><i></i><b></b><b></b><b></b></div></div>
+        <div class="fly"><div class="mini dk"><i></i><b></b><b></b><u></u></div></div>
 
         <div class="laptop">
           <div class="lid"><div class="screen-win">
@@ -511,7 +530,7 @@
                   <div><span class="ln">39</span>&nbsp;&nbsp;<span class="k">const</span> total = useTotal(items)</div>
                   <div><span class="ln">40</span></div>
                   <div><span class="ln">41</span>&nbsp;&nbsp;<span class="k">const</span> rows = items</div>
-                  <div class="hl"><span class="ln">42</span>&nbsp;&nbsp;&nbsp;&nbsp;.<span class="f">map</span>(item =&gt; (</div>
+                  <div><span class="ln">42</span>&nbsp;&nbsp;&nbsp;&nbsp;.<span class="f">map</span>(item =&gt; (</div>
                   <div><span class="ln">43</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="t">Row</span> key={item.id} /&gt;</div>
                   <div><span class="ln">44</span>&nbsp;&nbsp;&nbsp;&nbsp;))</div>
                   <div><span class="ln">45</span>&nbsp;&nbsp;<span class="k">return</span> &lt;<span class="t">List</span>&gt;{rows}&lt;/<span class="t">List</span>&gt;</div>
@@ -519,8 +538,8 @@
                 </div>
                 <div class="chat">
                   <div class="chat-h">Chat</div>
-                  <div class="msg">Why does this crash on my phone?</div>
-                  <div class="pasted"><div class="mini rb"><i></i><i></i><i></i><b></b><b></b><b></b></div></div>
+                  <div class="msg">Make this screen look cleaner</div>
+                  <div class="pasted"><div class="mini dk"><i></i><b></b><b></b><u></u></div></div>
                   <div class="input"><span class="caret"></span></div>
                 </div>
               </div>
@@ -528,7 +547,7 @@
             <div class="toast">
               <div class="hd"><span class="plonk-ico"></span>plonk</div>
               <div class="bd">
-                <div class="tn"><div class="mini rb"><i></i><i></i><i></i><b></b><b></b><b></b></div></div>
+                <div class="tn"><div class="mini dk"><i></i><b></b><b></b><u></u></div></div>
                 <div><b>Screenshot from iPhone</b><span>Copied. Paste with Ctrl+V</span></div>
               </div>
             </div>
@@ -573,10 +592,7 @@
         <div class="flylink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>192.168.0.12:5173</div>
 
         <div class="iphone"><div class="bezel"><div class="screen-ios">
-          <div class="ios-home">
-            <div class="grid-apps"><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#30d158,#1fa84a)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><small>Messages</small></div><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#ff453a,#d62d24)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><small>Calendar</small></div><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#ff9f0a,#ff6a3d)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span><small>Photos</small></div><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#8e8e93,#5a5a5f)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span><small>Camera</small></div><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#64d2ff,#2b9be0)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4z"/><path d="M8 2v16M16 6v16"/></svg></span><small>Maps</small></div><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#4aa8ff,#1f6feb)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span><small>Weather</small></div><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#3a3a3c,#1c1c1e)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span><small>Clock</small></div><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#ffd60a,#f0b400)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg></span><small>Notes</small></div><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#2c2c2e,#111)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-6-6-6M12 19h8"/></svg></span><small>Terminal</small></div><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#5e5ce6,#3a38c4)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg></span><small>Editor</small></div><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#0a84ff,#0060df)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></span><small>Mail</small></div><div class="app-i"><span class="sq" style="background:linear-gradient(160deg,#98989d,#636366)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></span><small>Settings</small></div></div>
-            <div class="dock"><span class="sq" style="background:linear-gradient(160deg,#30d158,#1fa84a)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span><span class="sq" style="background:linear-gradient(160deg,#0a84ff,#0060df)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36z"/></svg></span><span class="sq" style="background:linear-gradient(160deg,#30d158,#1fa84a)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><span class="sq" style="background:linear-gradient(160deg,#ff375f,#d81b45)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span></div>
-          </div>
+          <div class="lock"><div class="l-date">Wednesday 30 December</div><div class="l-time">14:06</div></div>
           <div class="island"></div>
           <div class="status"><span>14:06</span><span class="r"><span class="bars"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="batt"><b></b></span></span></div>
           <div class="banner"><span class="plonk-ico"></span><div><b>plonk</b><span>Link from your PC</span></div></div>
