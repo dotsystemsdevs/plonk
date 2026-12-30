@@ -7,12 +7,15 @@
 <meta name="description" content="Send screenshots, links and files between your iPhone and Windows PC. One tap. No account, no cloud.">
 <style>
   :root {
-    --bg: #f6f5f2;
-    --ink: #16161a;
-    --muted: #6b6b73;
-    --line: #e3e1dc;
+    --bg: #0b0b0d;
+    --surface: #141417;
+    --ink: #f3f3f5;
+    --muted: #9a9aa3;
+    --line: #26262c;
     --card: #ffffff;
-    --accent: #1f6feb;
+    --accent: #4c8dff;
+    --t: 8s;
+    color-scheme: dark;
   }
   * { box-sizing: border-box; margin: 0; }
   html { -webkit-text-size-adjust: 100%; }
@@ -20,225 +23,381 @@
     background: var(--bg);
     color: var(--ink);
     font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+    display: flex; flex-direction: column; align-items: center;
     padding: 0 24px;
   }
-  header {
-    width: 100%;
-    max-width: 960px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 28px 0;
-  }
+  header, main, footer { width: 100%; max-width: 1040px; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 28px 0; }
   .logo { font-weight: 700; font-size: 19px; letter-spacing: -0.02em; }
   .logo span { color: var(--accent); }
   header a { color: var(--muted); text-decoration: none; font-size: 15px; }
   header a:hover { color: var(--ink); }
+  main { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 40px 0 64px; }
+  h1 { font-size: clamp(40px, 7vw, 68px); line-height: 1.04; letter-spacing: -0.035em; font-weight: 700; max-width: 15ch; text-wrap: balance; }
+  .lede { margin-top: 20px; color: var(--muted); font-size: 20px; max-width: 32ch; text-wrap: balance; }
+  h2.section { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.03em; line-height: 1.1; margin-top: 110px; text-wrap: balance; }
+  .section-lede { margin-top: 10px; color: var(--muted); font-size: 18px; }
 
-  main {
-    width: 100%;
-    max-width: 960px;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding: 48px 0 64px;
-  }
-  h1 {
-    font-size: clamp(40px, 7vw, 68px);
-    line-height: 1.04;
-    letter-spacing: -0.035em;
-    font-weight: 700;
-    max-width: 15ch;
-    text-wrap: balance;
-  }
-  .lede {
-    margin-top: 20px;
-    color: var(--muted);
-    font-size: 20px;
-    max-width: 30ch;
+  /* ---------- Stage: fixed-size scene, scaled to fit ---------- */
+  .demo { width: 100%; margin: 48px 0 40px; }
+  .fit { position: relative; width: 100%; height: calc(560px * var(--s, 1)); }
+  .stage {
+    position: absolute; left: 50%; top: 0;
+    width: 980px; height: 560px;
+    transform-origin: top center;
+    transform: translateX(-50%) scale(var(--s, 1));
+    text-align: left;
   }
 
-  /* Scene: phone sends a screenshot to the PC */
-  .scene {
-    position: relative;
-    margin: 56px 0 48px;
-    width: min(560px, 100%);
-    height: 230px;
+  /* ---------- iPhone ---------- */
+  .iphone {
+    position: absolute; left: 30px; top: 10px;
+    width: 262px; height: 540px;
+    border-radius: 50px;
+    padding: 4px;
+    background: linear-gradient(145deg, #c9c9ce, #8e8e93 40%, #d8d8dc 60%, #8a8a8f);
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,.35), 0 8px 20px rgba(0,0,0,.12);
   }
-  .phone {
-    position: absolute; left: 0; bottom: 0;
-    width: 104px; height: 210px;
-    border-radius: 24px;
-    background: var(--ink);
-    padding: 7px;
+  .iphone::before, .iphone::after { /* side buttons */
+    content: ""; position: absolute; width: 3px; border-radius: 2px; background: #9d9da2;
   }
-  .phone .screen {
-    width: 100%; height: 100%;
-    border-radius: 18px;
-    background: var(--card);
-    position: relative;
-    overflow: hidden;
+  .iphone::before { left: -3px; top: 120px; height: 56px; box-shadow: 0 -40px 0 0 #9d9da2; }
+  .iphone::after { right: -3px; top: 150px; height: 80px; }
+  .bezel { width: 100%; height: 100%; border-radius: 46px; background: #050505; padding: 9px; }
+  .screen-ios {
+    position: relative; width: 100%; height: 100%;
+    border-radius: 38px; overflow: hidden;
+    background: #f2f2f7;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   }
-  .phone .screen::before {
-    content: ""; position: absolute; top: 7px; left: 50%;
-    width: 30px; height: 9px; margin-left: -15px;
-    border-radius: 9px; background: var(--ink);
+  .island { position: absolute; top: 10px; left: 50%; width: 82px; height: 24px; margin-left: -41px; border-radius: 20px; background: #000; z-index: 5; }
+  .status { position: absolute; top: 0; left: 0; right: 0; height: 44px; display: flex; justify-content: space-between; align-items: center; padding: 4px 24px 0 30px; font-size: 13px; font-weight: 600; z-index: 4; }
+  .status .r { display: flex; gap: 5px; align-items: center; }
+  .bars { display: flex; gap: 1.5px; align-items: flex-end; height: 10px; }
+  .bars i { width: 3px; background: currentColor; border-radius: 1px; }
+  .bars i:nth-child(1){height:4px}.bars i:nth-child(2){height:6px}.bars i:nth-child(3){height:8px}.bars i:nth-child(4){height:10px}
+  .wifi { width: 14px; height: 10px; border-radius: 14px 14px 0 0; background: radial-gradient(circle at 50% 100%, currentColor 0 2px, transparent 2.5px 4px, currentColor 4.5px 6px, transparent 6.5px 8px, currentColor 8.5px 10px, transparent 10.5px); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+  .batt { width: 22px; height: 11px; border: 1.5px solid currentColor; border-radius: 3.5px; padding: 1px; position: relative; opacity: .9; }
+  .batt::after { content: ""; position: absolute; right: -4px; top: 3px; width: 2px; height: 4px; border-radius: 1px; background: currentColor; }
+  .batt b { display: block; width: 75%; height: 100%; background: currentColor; border-radius: 1.5px; }
+  .home-ind { position: absolute; bottom: 7px; left: 50%; width: 96px; height: 4px; margin-left: -48px; border-radius: 3px; background: #111; z-index: 6; }
+
+  /* iOS app content: a ticket */
+  .app { position: absolute; inset: 44px 0 0 0; padding: 8px 16px; }
+  .app .nav { font-size: 26px; font-weight: 700; letter-spacing: -.02em; margin: 6px 2px 12px; }
+  .ticket { background: #fff; border-radius: 16px; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  .ticket .route { display: flex; justify-content: space-between; align-items: baseline; }
+  .ticket .city { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+  .ticket .time { font-size: 13px; color: #6e6e73; }
+  .ticket .line { margin: 10px 0; height: 2px; background: repeating-linear-gradient(90deg, #d1d1d6 0 6px, transparent 6px 10px); }
+  .ticket .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; font-size: 11px; color: #6e6e73; }
+  .ticket .grid b { display: block; color: #111; font-size: 15px; }
+  .qr { margin: 14px auto 2px; width: 108px; height: 108px; border-radius: 8px;
+    background:
+      linear-gradient(#111 0 0) 0 0/26px 26px no-repeat,
+      linear-gradient(#111 0 0) 100% 0/26px 26px no-repeat,
+      linear-gradient(#111 0 0) 0 100%/26px 26px no-repeat,
+      repeating-conic-gradient(#111 0 25%, #fff 0 50%) 0 0/12px 12px;
+    border: 6px solid #fff; outline: 1px solid #e5e5ea; }
+  .rows { margin-top: 12px; background: #fff; border-radius: 14px; }
+  .rows div { padding: 11px 14px; font-size: 13px; display: flex; justify-content: space-between; border-top: 1px solid #f0f0f2; }
+  .rows div:first-child { border-top: 0; }
+  .rows span { color: #8e8e93; }
+
+  /* Screenshot flash + thumbnail */
+  .flash { position: absolute; inset: 0; background: #fff; opacity: 0; z-index: 7; animation: flash var(--t) infinite; }
+  .thumb {
+    position: absolute; left: 14px; bottom: 26px; width: 70px; height: 146px;
+    border-radius: 8px; background: #f2f2f7; border: 3px solid #fff;
+    box-shadow: 0 6px 16px rgba(0,0,0,.25);
+    overflow: hidden; z-index: 8; opacity: 0;
+    animation: thumb var(--t) infinite;
   }
-  .shot {
-    position: absolute; top: 28px; left: 10px; right: 10px; height: 120px;
-    border-radius: 8px;
-    background: linear-gradient(#e9eef8 0 30%, #f1f1ee 30% 100%);
-    border: 1px solid var(--line);
+  .mini { width: 100%; height: 100%; padding: 14px 6px 0; }
+  .mini .tk { background: #fff; border-radius: 4px; height: 66px; padding: 5px; }
+  .mini .tk i { display: block; height: 4px; border-radius: 2px; background: #c7c7cc; margin-bottom: 4px; }
+  .mini .tk i:first-child { width: 70%; background: #111; }
+  .mini .tk em { display: block; width: 30px; height: 30px; margin: 4px auto 0; background: repeating-conic-gradient(#111 0 25%, #fff 0 50%) 0 0/5px 5px; }
+  .mini .rw { margin-top: 5px; height: 26px; background: #fff; border-radius: 4px; }
+
+  /* Back tap ripple */
+  .tap { position: absolute; left: 300px; top: 250px; width: 120px; text-align: center; font-size: 13px; color: var(--muted); opacity: 0; animation: tapLabel var(--t) infinite; }
+  .tap .dots { display: flex; gap: 8px; justify-content: center; margin-bottom: 8px; }
+  .tap .dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); opacity: .85; }
+  .tap kbd, .keys kbd { font: 600 12px/1 inherit; }
+
+  /* Flying screenshot (stage coordinates) */
+  .fly {
+    position: absolute; left: 57px; top: 360px; width: 70px; height: 146px;
+    border-radius: 8px; background: #f2f2f7; border: 3px solid #fff; overflow: hidden;
+    box-shadow: 0 14px 30px rgba(0,0,0,.25); z-index: 20; opacity: 0;
+    animation: fly var(--t) infinite cubic-bezier(.55,0,.25,1);
   }
-  .pc {
-    position: absolute; right: 0; bottom: 0;
-    width: 300px;
+
+  /* ---------- Windows laptop ---------- */
+  .laptop { position: absolute; right: 10px; top: 60px; width: 600px; }
+  .lid { border-radius: 16px 16px 6px 6px; background: #1b1b1f; padding: 12px 12px 14px; box-shadow: 0 30px 60px -24px rgba(0,0,0,.35); }
+  .lid::before { content: ""; display: block; width: 6px; height: 6px; margin: -7px auto 3px; border-radius: 50%; background: #333; }
+  .base { height: 16px; margin: 0 -40px; border-radius: 0 0 14px 14px; background: linear-gradient(#d7d7db, #a9a9ae); position: relative; }
+  .base::before { content: ""; position: absolute; left: 50%; top: 0; width: 110px; height: 6px; margin-left: -55px; border-radius: 0 0 8px 8px; background: #9a9a9f; }
+  .screen-win {
+    position: relative; height: 352px; border-radius: 4px; overflow: hidden;
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    background:
+      radial-gradient(120% 90% at 70% 110%, #2f6fd6 0%, transparent 60%),
+      radial-gradient(90% 80% at 20% 0%, #9fc3f5 0%, transparent 60%),
+      linear-gradient(160deg, #cfe0f7, #6d9be0);
   }
-  .pc .monitor {
-    height: 180px;
-    border-radius: 12px;
-    background: var(--ink);
-    padding: 8px;
+  .window {
+    position: absolute; left: 34px; top: 26px; width: 360px; height: 252px;
+    border-radius: 8px; background: #fbfbfb; box-shadow: 0 10px 30px rgba(0,0,0,.25); overflow: hidden;
+    border: 1px solid rgba(0,0,0,.08);
   }
-  .pc .monitor .screen {
-    width: 100%; height: 100%;
-    border-radius: 6px;
-    background: var(--card);
-    position: relative;
-    overflow: hidden;
+  .titlebar { height: 30px; display: flex; align-items: center; justify-content: space-between; padding: 0 0 0 12px; font-size: 11px; color: #333; background: #f3f3f3; }
+  .titlebar .ctl { display: flex; height: 100%; }
+  .titlebar .ctl i { width: 36px; height: 100%; display: grid; place-items: center; font-style: normal; color: #555; font-size: 10px; }
+  .doc { padding: 14px 18px; font-size: 12px; color: #222; }
+  .doc p { margin-bottom: 6px; }
+  .doc .caret { display: inline-block; width: 1px; height: 14px; background: #111; vertical-align: -2px; animation: blink 1s steps(1) infinite; }
+  .pasted { margin-top: 6px; width: 78px; height: 162px; border-radius: 4px; overflow: hidden; border: 1px solid #e5e5e5; opacity: 0; transform: scale(.9); transform-origin: top left; animation: pasted var(--t) infinite; }
+  .taskbar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 38px;
+    background: rgba(243,243,243,.86); backdrop-filter: blur(10px);
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    border-top: 1px solid rgba(0,0,0,.06);
   }
-  .pc .stand { width: 70px; height: 14px; margin: 0 auto; background: #2a2a30; }
-  .pc .foot { width: 120px; height: 6px; margin: 0 auto; border-radius: 3px; background: #2a2a30; }
+  .taskbar .ico { width: 24px; height: 24px; border-radius: 5px; }
+  .ico.w { background: conic-gradient(#2b7de9 0 25%, #4a9af0 0 50%, #2b7de9 0 75%, #4a9af0 0); clip-path: inset(3px round 2px); }
+  .ico.s { background: radial-gradient(circle at 45% 45%, transparent 5px, #444 5px 6.5px, transparent 7px); }
+  .ico.f { background: linear-gradient(#f6c444, #e8a91a); clip-path: polygon(10% 30%, 40% 30%, 48% 22%, 90% 22%, 90% 82%, 10% 82%); }
+  .ico.e { background: linear-gradient(135deg, #39b4f0, #2a7fe0); border-radius: 50%; transform: scale(.8); }
+  .tray { position: absolute; right: 10px; top: 0; height: 38px; display: flex; align-items: center; gap: 10px; font-size: 10.5px; color: #222; text-align: right; line-height: 1.25; }
+  .tray .plonk-ico { width: 16px; height: 16px; border-radius: 5px; background: var(--ink); position: relative; }
+  .tray .plonk-ico::after { content: ""; position: absolute; left: 4px; top: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
   .toast {
-    position: absolute; right: 10px; bottom: 10px;
-    width: 150px;
-    display: flex; gap: 8px; align-items: center;
-    padding: 8px;
-    border-radius: 8px;
-    background: var(--card);
-    border: 1px solid var(--line);
-    box-shadow: 0 6px 18px rgba(0,0,0,0.08);
-    font-size: 11px; text-align: left; line-height: 1.3;
-    opacity: 0; transform: translateY(8px);
-    animation: toast 4s ease-in-out infinite;
+    position: absolute; right: 12px; bottom: 50px; width: 252px;
+    border-radius: 8px; background: rgba(249,249,249,.97);
+    box-shadow: 0 8px 28px rgba(0,0,0,.22); border: 1px solid rgba(0,0,0,.06);
+    padding: 10px 12px 12px; font-size: 11px; color: #222;
+    opacity: 0; transform: translateX(30px);
+    animation: toast var(--t) infinite;
   }
-  .toast i {
-    flex: none; width: 26px; height: 34px; border-radius: 4px;
-    background: linear-gradient(#e9eef8 0 30%, #f1f1ee 30% 100%);
-    border: 1px solid var(--line);
-  }
-  .toast b { display: block; font-weight: 600; }
-  .toast span { color: var(--muted); }
-  .flying {
-    position: absolute; left: 20px; bottom: 60px;
-    width: 64px; height: 92px;
-    border-radius: 8px;
-    background: linear-gradient(#e9eef8 0 30%, #f1f1ee 30% 100%);
-    border: 1px solid var(--line);
-    box-shadow: 0 10px 24px rgba(0,0,0,0.12);
-    animation: fly 4s cubic-bezier(.5,0,.3,1) infinite;
-  }
+  .toast .hd { display: flex; align-items: center; gap: 6px; color: #555; font-size: 10.5px; margin-bottom: 8px; }
+  .toast .hd .plonk-ico { width: 14px; height: 14px; border-radius: 4px; background: var(--ink); position: relative; }
+  .toast .hd .plonk-ico::after { content: ""; position: absolute; left: 3.5px; top: 3.5px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .toast .bd { display: flex; gap: 10px; align-items: center; }
+  .toast .tn { width: 34px; height: 70px; border-radius: 4px; overflow: hidden; border: 1px solid #e5e5e5; flex: none; }
+  .toast b { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 2px; }
+  .toast span { color: #555; }
+
+  .keys { position: absolute; right: 230px; bottom: -4px; display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; opacity: 0; animation: keys var(--t) infinite; }
+  kbd { display: inline-block; padding: 7px 10px; border-radius: 7px; background: #fff; border: 1px solid var(--line); border-bottom-width: 3px; color: var(--ink); font: 600 13px/1 inherit; }
+
+  /* ---------- Scene B: PC to phone ---------- */
+  .b .window { width: 470px; height: 270px; left: 40px; top: 22px; }
+  .browser-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #f3f3f3; border-bottom: 1px solid #e6e6e6; }
+  .browser-bar .url { flex: 1; height: 24px; border-radius: 12px; background: #fff; border: 1px solid #e2e2e2; font-size: 11px; display: flex; align-items: center; padding: 0 10px; color: #333; overflow: hidden; white-space: nowrap; }
+  .browser-bar .url mark { background: #cde1fb; color: #111; padding: 2px 0; animation: sel var(--t) infinite; }
+  .page { padding: 16px 20px; }
+  .page h3 { font-size: 17px; letter-spacing: -.01em; margin-bottom: 8px; }
+  .page .img { height: 92px; border-radius: 6px; background: linear-gradient(160deg, #8fb98a, #4f7d58 55%, #2d4d3a); margin-bottom: 10px; position: relative; overflow: hidden; }
+  .page .img::after { content: ""; position: absolute; left: -10%; right: -10%; bottom: -30px; height: 70px; border-radius: 50%; background: #3c6448; }
+  .page i { display: block; height: 7px; border-radius: 4px; background: #e4e4e4; margin-bottom: 7px; }
+  .page i:nth-child(4) { width: 85%; } .page i:nth-child(5) { width: 60%; }
+  .b .keys { right: auto; left: 210px; animation-name: keysB; }
+
+  .b .iphone { left: auto; right: 40px; }
+  .b .tap { left: auto; right: 330px; animation-name: tapB; }
+  .safari { position: absolute; inset: 44px 0 0 0; background: #fff; opacity: 0; animation: safari var(--t) infinite; }
+  .safari .page { padding: 12px 14px; }
+  .safari .page h3 { font-size: 19px; }
+  .safari .page .img { height: 150px; border-radius: 10px; }
+  .safari .bar { position: absolute; left: 10px; right: 10px; bottom: 26px; height: 38px; border-radius: 19px; background: rgba(242,242,247,.95); box-shadow: 0 2px 10px rgba(0,0,0,.12); display: grid; place-items: center; font-size: 12.5px; color: #111; }
+  .ios-home { position: absolute; inset: 0; background: linear-gradient(170deg, #f9d7b7, #e9a7a0 45%, #8b7fbf); }
+  .ios-home .grid-apps { position: absolute; top: 70px; left: 20px; right: 20px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 14px; }
+  .ios-home .grid-apps i { aspect-ratio: 1; border-radius: 12px; background: rgba(255,255,255,.55); }
+  .ios-home .dock { position: absolute; left: 10px; right: 10px; bottom: 18px; height: 70px; border-radius: 26px; background: rgba(255,255,255,.35); display: flex; justify-content: space-around; align-items: center; padding: 0 12px; }
+  .ios-home .dock i { width: 46px; height: 46px; border-radius: 12px; background: rgba(255,255,255,.7); }
+  .banner { position: absolute; top: 46px; left: 8px; right: 8px; z-index: 9; border-radius: 18px; background: rgba(250,250,252,.96); box-shadow: 0 6px 20px rgba(0,0,0,.16); padding: 10px 12px; display: flex; gap: 10px; align-items: center; font-size: 12px; opacity: 0; transform: translateY(-20px); animation: banner var(--t) infinite; }
+  .banner .plonk-ico { width: 30px; height: 30px; border-radius: 8px; background: var(--ink); position: relative; flex: none; }
+  .banner .plonk-ico::after { content: ""; position: absolute; left: 9px; top: 9px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+  .banner b { display: block; font-size: 12.5px; }
+  .banner span { color: #6e6e73; }
+
+  /* ---------- Timelines ---------- */
+  @keyframes flash { 0%,11% {opacity:0} 12% {opacity:.95} 16%,100% {opacity:0} }
+  @keyframes thumb { 0%,13% {opacity:0; transform:scale(3.4) translate(10px,-30px)} 18% {opacity:1; transform:scale(1)} 30% {opacity:1} 31%,100% {opacity:0} }
+  @keyframes tapLabel { 0%,2% {opacity:0} 4%,12% {opacity:1} 15%,100% {opacity:0} }
   @keyframes fly {
-    0%, 12% { transform: translate(0,0) scale(1); opacity: 0; }
-    18% { opacity: 1; }
-    52% { transform: translate(min(400px, 62vw), -40px) scale(.55); opacity: 1; }
-    60%, 100% { transform: translate(min(400px, 62vw), -40px) scale(.4); opacity: 0; }
+    0%,30% {opacity:0; transform:translate(0,0) scale(1)}
+    31% {opacity:1}
+    48% {opacity:1; transform:translate(640px,-250px) scale(.55)}
+    52%,100% {opacity:0; transform:translate(640px,-250px) scale(.45)}
   }
-  @keyframes toast {
-    0%, 55% { opacity: 0; transform: translateY(8px); }
-    62%, 90% { opacity: 1; transform: translateY(0); }
-    100% { opacity: 0; transform: translateY(0); }
-  }
+  @keyframes toast { 0%,50% {opacity:0; transform:translateX(30px)} 55%,88% {opacity:1; transform:translateX(0)} 94%,100% {opacity:0; transform:translateX(0)} }
+  @keyframes keys { 0%,60% {opacity:0} 64%,90% {opacity:1} 95%,100% {opacity:0} }
+  @keyframes pasted { 0%,66% {opacity:0; transform:scale(.9)} 70%,95% {opacity:1; transform:scale(1)} 99%,100% {opacity:0} }
+
+  @keyframes sel { 0%,8% {background:transparent} 10%,40% {background:#cde1fb} 44%,100% {background:transparent} }
+  @keyframes keysB { 0%,12% {opacity:0} 15%,32% {opacity:1} 36%,100% {opacity:0} }
+  @keyframes tapB { 0%,36% {opacity:0} 39%,50% {opacity:1} 54%,100% {opacity:0} }
+  @keyframes banner { 0%,50% {opacity:0; transform:translateY(-20px)} 54%,72% {opacity:1; transform:translateY(0)} 76%,100% {opacity:0; transform:translateY(-20px)} }
+  @keyframes safari { 0%,66% {opacity:0} 70%,96% {opacity:1} 100% {opacity:0} }
+  @keyframes blink { 50% { opacity: 0; } }
+
   @media (prefers-reduced-motion: reduce) {
-    .flying { animation: none; opacity: 0; }
-    .toast { animation: none; opacity: 1; transform: none; }
+    .flash, .thumb, .fly, .tap, .banner { animation: none; opacity: 0; }
+    .toast, .pasted, .keys, .safari { animation: none; opacity: 1; transform: none; }
   }
 
+  /* ---------- Rest of the page ---------- */
   .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
-  .btn {
-    display: inline-flex; align-items: center; gap: 10px;
-    padding: 15px 26px;
-    border-radius: 12px;
-    font-size: 17px; font-weight: 600;
-    text-decoration: none;
-  }
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 15px 26px; border-radius: 12px; font-size: 17px; font-weight: 600; text-decoration: none; }
   .btn.primary { background: var(--ink); color: #fff; }
   .btn.primary:hover { background: #2c2c33; }
-  .btn.ghost { color: var(--ink); border: 1px solid var(--line); background: var(--card); }
-  .btn.ghost:hover { border-color: #cfccc5; }
   .btn svg { width: 18px; height: 18px; }
   .small { margin-top: 14px; color: var(--muted); font-size: 14px; }
-
-  .steps {
-    margin-top: 88px;
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 40px;
-    text-align: left;
-    list-style: none;
-    padding: 0;
-  }
+  .steps { margin-top: 100px; width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; text-align: left; list-style: none; padding: 0; }
   .steps li { counter-increment: s; }
-  .steps li::before {
-    content: counter(s);
-    display: block;
-    font-size: 15px; font-weight: 600; color: var(--accent);
-    margin-bottom: 8px;
-  }
-  .steps h2 { font-size: 19px; letter-spacing: -0.01em; }
+  .steps li::before { content: counter(s); display: block; font-size: 15px; font-weight: 600; color: var(--accent); margin-bottom: 8px; }
+  .steps h3 { font-size: 19px; letter-spacing: -0.01em; }
   .steps p { margin-top: 4px; color: var(--muted); font-size: 16px; }
-
-  .promise {
-    margin-top: 72px;
-    color: var(--muted);
-    font-size: 16px;
-  }
+  .promise { margin-top: 96px; color: var(--muted); font-size: 16px; }
   .promise strong { color: var(--ink); font-weight: 600; }
-
-  footer {
-    width: 100%; max-width: 960px;
-    padding: 28px 0 36px;
-    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
-    color: var(--muted); font-size: 14px;
-  }
+  footer { padding: 28px 0 36px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; color: var(--muted); font-size: 14px; }
   footer a { color: inherit; }
-
   @media (max-width: 720px) {
     .steps { grid-template-columns: 1fr; gap: 28px; max-width: 360px; }
-    .pc { width: 200px; }
-    .pc .monitor { height: 124px; }
-    .toast { width: 128px; font-size: 10px; }
-    .scene { height: 210px; }
   }
+
+  /* ---------- Dark mode skin ---------- */
+  body { background: radial-gradient(900px 500px at 50% -120px, #18233a 0%, transparent 70%) no-repeat, var(--bg); }
+  .gh { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink) !important; font-size: 14px; }
+  .gh:hover { border-color: #3a3a42; background: var(--surface); }
+  .gh svg { width: 18px; height: 18px; }
+  .btn.primary { background: var(--ink); color: #0b0b0d; }
+  .btn.primary:hover { background: #fff; }
+  .btn.ghost { color: var(--ink); border: 1px solid var(--line); background: var(--surface); }
+  .btn.ghost:hover { border-color: #3a3a42; }
+  .install { margin-top: 14px; display: inline-flex; align-items: center; gap: 10px; padding: 9px 12px 9px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font: 13.5px/1 ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--muted); }
+  .install code { color: var(--ink); }
+  .install button { all: unset; cursor: pointer; padding: 5px 8px; border-radius: 6px; color: var(--muted); font: 600 12px/1 -apple-system, "Segoe UI", sans-serif; }
+  .install button:hover { color: var(--ink); background: #1e1e23; }
+  .facts { margin-top: 64px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+  .facts div { min-width: 150px; padding: 16px 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+  .facts b { display: block; font-size: 28px; letter-spacing: -0.03em; }
+  .facts span { color: var(--muted); font-size: 14px; }
+  .iphone { box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 40px 80px -20px rgba(0,0,0,.8); }
+  .lid { background: #2a2a2f; box-shadow: 0 0 0 1px rgba(255,255,255,.05), 0 40px 80px -24px rgba(0,0,0,.8); }
+  .lid::before { background: #444; }
+  .base { background: linear-gradient(#55555b, #2e2e33); }
+  .base::before { background: #3a3a3f; }
+  .screen-win { background: radial-gradient(120% 90% at 70% 110%, #1d4fae 0%, transparent 60%), radial-gradient(90% 80% at 20% 0%, #2a4f8c 0%, transparent 60%), linear-gradient(160deg, #142544, #0d1a33); }
+  .window { background: #202024; border-color: rgba(255,255,255,.08); box-shadow: 0 14px 40px rgba(0,0,0,.5); }
+  .titlebar, .browser-bar { background: #2a2a2e; color: #ddd; border-color: #34343a; }
+  .titlebar .ctl i { color: #bbb; }
+  .doc { color: #e6e6e8; }
+  .doc .caret { background: #eee; }
+  .pasted { border-color: #3a3a40; }
+  .taskbar { background: rgba(28,28,32,.88); border-top-color: rgba(255,255,255,.06); }
+  .ico.s { background: radial-gradient(circle at 45% 45%, transparent 5px, #ccc 5px 6.5px, transparent 7px); }
+  .tray { color: #eee; }
+  .tray .plonk-ico, .toast .hd .plonk-ico, .banner .plonk-ico { background: #f3f3f5; }
+  .toast { background: rgba(40,40,44,.97); color: #eee; border-color: rgba(255,255,255,.08); box-shadow: 0 12px 36px rgba(0,0,0,.55); }
+  .toast .hd { color: #aaa; }
+  .toast span { color: #aaa; }
+  .toast .tn { border-color: #3a3a40; }
+  .browser-bar .url { background: #1b1b1e; border-color: #3a3a3e; color: #ddd; }
+  .browser-bar .url mark { color: #fff; }
+  @keyframes sel { 0%,8% {background:transparent} 10%,40% {background:#2d5bb5} 44%,100% {background:transparent} }
+  .b .page h3 { color: #eee; }
+  .b .window .page i { background: #34343a; }
+  kbd { background: #1a1a1e; border-color: #33333a; color: var(--ink); }
+  .tap .dots i { background: var(--accent); box-shadow: 0 0 18px var(--accent); }
+
+  .faq { margin-top: 120px; width: 100%; max-width: 680px; text-align: left; }
+  .faq h2 { text-align: center; font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.03em; margin-bottom: 28px; }
+  .faq details { border-top: 1px solid var(--line); padding: 18px 2px; }
+  .faq details:last-child { border-bottom: 1px solid var(--line); }
+  .faq summary { cursor: pointer; font-weight: 600; font-size: 17px; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; color: var(--muted); font-weight: 400; font-size: 20px; line-height: 1; }
+  .faq details[open] summary::after { content: "\2212"; }
+  .faq p { margin-top: 10px; color: var(--muted); font-size: 16px; }
+  .closing { margin-top: 120px; }
+  .closing h2 { font-size: clamp(32px, 5vw, 52px); letter-spacing: -0.035em; line-height: 1.05; margin-bottom: 28px; }
+  footer { border-top: 1px solid var(--line); }
+  .screen-ios { color: #111; }
+  .b .status { color: #fff; }
+  .ticket .city { font-size: 17px; }
+  .steps { margin-top: 40px; }
 </style>
 </head>
 <body>
   <header>
     <div class="logo">plo<span>nk</span></div>
-    <a href="https://github.com/dotsystemsdevs/plonk">Source code</a>
+    <a class="gh" href="https://github.com/dotsystemsdevs/plonk" aria-label="plonk on GitHub">
+      <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      Star
+    </a>
   </header>
 
   <main>
     <h1>Your iPhone, straight to your PC.</h1>
     <p class="lede">Screenshots, links and files. One tap, and they're on the other screen.</p>
 
-    <div class="scene" aria-hidden="true">
-      <div class="phone"><div class="screen"><div class="shot"></div></div></div>
-      <div class="flying"></div>
-      <div class="pc">
-        <div class="monitor"><div class="screen">
-          <div class="toast"><i></i><div><b>Screenshot</b><span>Copied. Paste with Ctrl+V</span></div></div>
-        </div></div>
-        <div class="stand"></div>
-        <div class="foot"></div>
-      </div>
+    <!-- Scene A: screenshot from phone to PC -->
+    <div class="demo" aria-label="A screenshot taken on the iPhone appears on the PC, ready to paste">
+      <div class="fit"><div class="stage">
+        <div class="iphone"><div class="bezel"><div class="screen-ios">
+          <div class="island"></div>
+          <div class="status"><span>14:02</span><span class="r"><span class="bars"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="batt"><b></b></span></span></div>
+          <div class="app">
+            <div class="nav">Your ticket</div>
+            <div class="ticket">
+              <div class="route"><span class="city">Stockholm</span><span class="city">Göteborg</span></div>
+              <div class="route"><span class="time">14:05</span><span class="time">17:12</span></div>
+              <div class="line"></div>
+              <div class="grid"><span>Car<b>4</b></span><span>Seat<b>32</b></span><span>Platform<b>12</b></span></div>
+              <div class="qr"></div>
+            </div>
+            <div class="rows"><div>Passenger <span>1 adult</span></div><div>Class <span>2nd</span></div></div>
+          </div>
+          <div class="flash"></div>
+          <div class="thumb"><div class="mini"><div class="tk"><i></i><i></i><i></i><em></em></div><div class="rw"></div></div></div>
+          <div class="home-ind"></div>
+        </div></div></div>
+
+        <div class="tap"><div class="dots"><i></i><i></i></div>Double-tap the back</div>
+        <div class="fly"><div class="mini"><div class="tk"><i></i><i></i><i></i><em></em></div><div class="rw"></div></div></div>
+
+        <div class="laptop">
+          <div class="lid"><div class="screen-win">
+            <div class="window">
+              <div class="titlebar"><span>Trip notes</span><span class="ctl"><i>&#8212;&#xFE0E;</i><i>&#9633;</i><i>&#10005;</i></span></div>
+              <div class="doc">
+                <p><strong>Weekend in Göteborg</strong></p>
+                <p>Train ticket:</p>
+                <div class="pasted"><div class="mini"><div class="tk"><i></i><i></i><i></i><em></em></div><div class="rw"></div></div></div>
+                <span class="caret"></span>
+              </div>
+            </div>
+            <div class="toast">
+              <div class="hd"><span class="plonk-ico"></span>plonk</div>
+              <div class="bd">
+                <div class="tn"><div class="mini"><div class="tk"><i></i><i></i><i></i><em></em></div><div class="rw"></div></div></div>
+                <div><b>Screenshot from iPhone</b><span>Copied. Paste with Ctrl+V</span></div>
+              </div>
+            </div>
+            <div class="taskbar">
+              <span class="ico w"></span><span class="ico s"></span><span class="ico f"></span><span class="ico e"></span>
+              <div class="tray"><span class="plonk-ico"></span><span>14:02<br>30/12/2026</span></div>
+            </div>
+          </div></div>
+          <div class="base"></div>
+          <div class="keys"><kbd>Ctrl</kbd>+<kbd>V</kbd></div>
+        </div>
+      </div></div>
     </div>
 
     <div class="actions">
@@ -246,30 +405,100 @@
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.5v7H3zM11.5 4.4 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z"/></svg>
         Download for Windows
       </a>
+      <a class="btn ghost" href="https://github.com/dotsystemsdevs/plonk">View source</a>
     </div>
+    <div class="install"><code>winget install plonk</code><button type="button" onclick="navigator.clipboard.writeText('winget install plonk');this.textContent='Copied'">Copy</button></div>
     <p class="small">Free. Windows 10 and 11. Your iPhone needs nothing from the App Store.</p>
 
+    <div class="facts">
+      <div><b>1 tap</b><span>to send</span></div>
+      <div><b>0</b><span>accounts</span></div>
+      <div><b>0</b><span>ads or trackers</span></div>
+      <div><b>0</b><span>cloud servers</span></div>
+    </div>
+
+    <!-- Scene B: link from PC to phone -->
+    <h2 class="section">And the other way.</h2>
+    <p class="section-lede">Copy a link on your PC. Tap your phone three times. It opens.</p>
+    <div class="demo b" aria-label="A link copied on the PC opens in Safari on the iPhone">
+      <div class="fit"><div class="stage">
+        <div class="laptop" style="left:10px;right:auto">
+          <div class="lid"><div class="screen-win">
+            <div class="window">
+              <div class="browser-bar"><span class="url"><mark>trailguide.example/kungsleden-in-5-days</mark></span></div>
+              <div class="page">
+                <h3>Kungsleden in 5 days</h3>
+                <div class="img"></div>
+                <i></i><i></i><i></i>
+              </div>
+            </div>
+            <div class="taskbar">
+              <span class="ico w"></span><span class="ico s"></span><span class="ico f"></span><span class="ico e"></span>
+              <div class="tray"><span class="plonk-ico"></span><span>14:06<br>30/12/2026</span></div>
+            </div>
+          </div></div>
+          <div class="base"></div>
+          <div class="keys"><kbd>Ctrl</kbd>+<kbd>C</kbd></div>
+        </div>
+
+        <div class="tap"><div class="dots"><i></i><i></i><i></i></div>Triple-tap the back</div>
+
+        <div class="iphone"><div class="bezel"><div class="screen-ios">
+          <div class="ios-home">
+            <div class="grid-apps"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="dock"><i></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="island"></div>
+          <div class="status"><span>14:06</span><span class="r"><span class="bars"><i></i><i></i><i></i><i></i></span><span class="wifi"></span><span class="batt"><b></b></span></span></div>
+          <div class="banner"><span class="plonk-ico"></span><div><b>plonk</b><span>Link from your PC</span></div></div>
+          <div class="safari">
+            <div class="page"><h3>Kungsleden in 5 days</h3><div class="img"></div><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="bar">trailguide.example</div>
+          </div>
+          <div class="home-ind"></div>
+        </div></div></div>
+      </div></div>
+    </div>
+
     <ol class="steps">
-      <li>
-        <h2>Install on your PC</h2>
-        <p>It sits quietly next to the clock.</p>
-      </li>
-      <li>
-        <h2>Scan the code</h2>
-        <p>Point your iPhone camera at the code on your PC. That's the setup.</p>
-      </li>
-      <li>
-        <h2>Tap the back of your phone</h2>
-        <p>Two taps sends your last screenshot. Three taps brings what you copied on the PC.</p>
-      </li>
+      <li><h3>Install on your PC</h3><p>It sits quietly next to the clock.</p></li>
+      <li><h3>Scan the code</h3><p>Point your iPhone camera at the code on your PC. That's the setup.</p></li>
+      <li><h3>Tap the back of your phone</h3><p>Two taps sends your last screenshot. Three taps brings what you copied on the PC.</p></li>
     </ol>
 
-    <p class="promise"><strong>No account. No cloud. Nothing leaves your wifi.</strong></p>
+    <section class="faq">
+      <h2>Questions</h2>
+      <details><summary>How is this different from AirDrop?</summary><p>AirDrop only works between Apple devices. plonk does the same thing between an iPhone and a Windows PC, and puts what you send straight into your clipboard.</p></details>
+      <details><summary>Do I need an app on my iPhone?</summary><p>No. plonk uses Shortcuts, which is already on your iPhone. Scan the code on your PC once and you're set.</p></details>
+      <details><summary>Does anything go through the internet?</summary><p>No. Your phone talks directly to your PC on your own wifi. No account, no cloud, no tracking.</p></details>
+      <details><summary>Why does Windows warn me when I install it?</summary><p>plonk is free and not signed with a paid certificate, so Windows shows "unknown publisher" the first time. Click More info, then Run anyway. The code is open on GitHub for anyone to check.</p></details>
+      <details><summary>Does it work with LocalSend?</summary><p>Yes. plonk speaks the open LocalSend protocol, so the LocalSend app can send to it too.</p></details>
+    </section>
+
+    <section class="closing">
+      <h2>Stop emailing yourself.</h2>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/dotsystemsdevs/plonk/releases/latest">Download for Windows</a>
+      </div>
+      <p class="promise"><strong>No account. No cloud. Nothing leaves your wifi.</strong></p>
+    </section>
   </main>
 
   <footer>
     <span>Open source, MIT license. Works with LocalSend.</span>
     <a href="https://github.com/dotsystemsdevs/plonk">github.com/dotsystemsdevs/plonk</a>
   </footer>
+
+<script>
+  // Scale the fixed-size demo stages to the available width.
+  function fit() {
+    document.querySelectorAll('.fit').forEach(function (el) {
+      var s = Math.min(1, el.clientWidth / 980);
+      el.style.setProperty('--s', s);
+    });
+  }
+  addEventListener('resize', fit);
+  fit();
+</script>
 </body>
 </html>
