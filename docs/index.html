@@ -488,6 +488,9 @@
   .safari .bar { background: rgba(40,40,46,.95); color: #f3f3f5; }
   .banner { background: rgba(40,40,46,.96); color: #f3f3f5; }
   .banner span { color: #9a9aa3; }
+  .steps h3 { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+  .steps .n { width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: #0b0b0d; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+  .steps p { font-size: 14px; }
 </style>
 </head>
 <body>
@@ -617,9 +620,9 @@
     <p class="small">Free and open source. No account, no cloud.</p>
 
     <ol class="steps">
-      <li><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 7v6M9 10l3 3 3-3M8 21h8M12 17v4"/></svg></span><div><h3>Install</h3><p>Download plonk on your PC.</p></div></li>
-      <li><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx=".5"/><rect x="13" y="13" width="4" height="4" rx=".5"/><path d="M13 7h4v2M7 15v2h2"/></svg></span><div><h3>Scan</h3><p>The code, with your iPhone camera.</p></div></li>
-      <li><span class="si tapi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/></svg><i></i><i></i></span><div><h3>Tap</h3><p>Turn on Back Tap in Settings &rsaquo; Accessibility &rsaquo; Touch.</p></div></li>
+      <li><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 7v6M9 10l3 3 3-3M8 21h8M12 17v4"/></svg></span><div><h3><span class="n">1</span>Download</h3><p>plonk on your PC</p></div></li>
+      <li><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx=".5"/><rect x="13" y="13" width="4" height="4" rx=".5"/><path d="M13 7h4v2M7 15v2h2"/></svg></span><div><h3><span class="n">2</span>Scan</h3><p>the code with your iPhone</p></div></li>
+      <li><span class="si tapi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/></svg><i></i><i></i></span><div><h3><span class="n">3</span>Tap</h3><p>the back of your iPhone</p></div></li>
     </ol>
 
     </main>
