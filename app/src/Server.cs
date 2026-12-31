@@ -535,7 +535,13 @@ namespace Plonk
             string shortcuts = haveShortcuts
                 ? "<a class='btn' href='" + Html(SEND_SHORTCUT_URL) + "'>Add Send to PC</a>"
                   + "<a class='btn' href='" + Html(GET_SHORTCUT_URL) + "'>Add Get from PC</a>"
-                : "<p class='muted'>Shortcuts coming soon</p>";
+                : "<a class='btn' href='shortcuts://create-shortcut'>Open Shortcuts</a>"
+                  + "<ol class='steps'>"
+                  + "<li><b>Send To PC</b><span>New shortcut. Add <i>Text</i> and paste the code. Add <i>Get Latest Screenshots</i>. Add <i>Get Contents of URL</i>: tap URL, pick <i>Text</i>, type <code>send</code>. Tap the arrow: Method <i>POST</i>, Request Body <i>File</i>, File <i>Latest Screenshots</i>. Name it <i>Send To PC</i>.</span></li>"
+                  + "<li><b>Get From PC</b><span>New shortcut. Add <i>Text</i> with the code. Add <i>Get Contents of URL</i>: pick <i>Text</i>, type <code>get</code>. Add <i>Copy to Clipboard</i>. Name it <i>Get From PC</i>.</span></li>"
+                  + "<li><b>Back Tap</b><span>Settings, Accessibility, Touch, Back Tap. Double Tap: <i>Send To PC</i>. Triple Tap: <i>Get From PC</i>.</span></li>"
+                  + "<li><b>Try it</b><span>Take a screenshot, double tap the back of the iPhone, press Ctrl+V on the PC. The first time, tap <i>Always Allow</i>.</span></li>"
+                  + "</ol>";
 
             string page = SetupHtml
                 .Replace("{{NAME}}", Html(Environment.MachineName))
@@ -561,17 +567,24 @@ namespace Plonk
 :root{--bg:#0b0b0d;--surface:#141417;--ink:#f3f3f5;--muted:#9a9aa3;--line:#26262c;--accent:#4c8dff;color-scheme:dark}
 *{box-sizing:border-box;margin:0}
 body{background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;padding:32px 22px;max-width:480px;margin:0 auto}
-.logo{font-weight:700;font-size:19px;letter-spacing:-.02em}.logo span{color:var(--accent)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;letter-spacing:-.02em}.logo svg{width:30px;height:30px}
 h1{font-size:30px;line-height:1.1;letter-spacing:-.03em;margin:28px 0 8px}
 .muted{color:var(--muted);font-size:15px}
 textarea{width:100%;margin-top:22px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px;font:13px/1.4 ui-monospace,Consolas,monospace;resize:none;height:96px}
 .btn{display:block;text-align:center;text-decoration:none;border:0;width:100%;margin-top:12px;padding:15px;border-radius:14px;font:600 17px -apple-system,'Segoe UI',system-ui,sans-serif;background:var(--accent);color:#fff}
 .btn.alt{background:#fff;color:#0b0b0d}
-p.muted{margin-top:14px;text-align:center}
+p.muted{margin-top:14px}
+.steps{list-style:none;padding:0;margin:28px 0 0;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:0 0 22px 44px}
+.steps li:before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--surface);border:1px solid var(--line);font:600 14px/26px -apple-system,'Segoe UI',sans-serif;text-align:center}
+.steps b{display:block;font-size:17px}
+.steps span{display:block;color:var(--muted);font-size:15px;margin-top:2px}
+.steps i{font-style:normal;color:var(--ink)}
+.steps code{font:14px ui-monospace,Consolas,monospace;color:var(--ink);background:var(--surface);padding:1px 6px;border-radius:6px}
 </style></head><body>
-<div class='logo'>p<span>lonk</span></div>
+<div class='logo'><svg viewBox='0 0 64 64' aria-hidden='true'><rect width='64' height='64' rx='15' fill='#2f6fe6'/><g fill='none' stroke='#fff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'><path d='M15 25h30M37 17l8 8-8 8'/><path d='M49 41H19M27 33l-8 8 8 8' opacity='.7'/></g></svg>plonk</div>
 <h1>Connected to {{NAME}}</h1>
-<p class='muted'>Copy the setup code, then add the shortcuts.</p>
+<p class='muted'>Copy the setup code, then follow the four steps below.</p>
 <textarea id='c' readonly>{{CODE}}</textarea>
 <button class='btn alt' id='b' type='button'>Copy setup code</button>
 {{SHORTCUTS}}

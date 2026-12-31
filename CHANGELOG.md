@@ -8,6 +8,7 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 - Opening plonk by hand now shows the QR pair window every time, not only on first run.
 - Opening plonk while it is already running shows the pair window instead of doing nothing.
 - Start with Windows launches quietly to the tray (`--background`).
+- The setup page on the iPhone shows the new logo and step by step instructions after the code.
 
 ## [0.1.0] - 2026-12-31
 
