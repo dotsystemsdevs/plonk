@@ -10,7 +10,14 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><b>Download for Windows</b></a> ·
+  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/dotsystemsdevs/plonk?color=2f6fe6&label=release" alt="Latest release"></a>
+  <a href="../../actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/dotsystemsdevs/plonk/build.yml?branch=main" alt="Build"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/dotsystemsdevs/plonk?color=2f6fe6" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%20%2B%20iPhone-2f6fe6" alt="Windows and iPhone">
+</p>
+
+<p align="center">
+  <a href="https://github.com/dotsystemsdevs/plonk/releases/latest/download/plonk.exe"><b>Download for Windows</b></a> ·
   <a href="https://dotsystemsdevs.github.io/plonk/">Website</a> ·
   <a href="#set-up-your-iphone">Set up your iPhone</a>
 </p>
@@ -36,7 +43,7 @@ plonk is the missing AirDrop for iPhone and Windows. Tap the back of your iPhone
 
 ## Install
 
-1. **Download** `plonk.exe` from [Releases](../../releases/latest) and run it. A blue icon appears next to the clock.
+1. **[Download plonk.exe](https://github.com/dotsystemsdevs/plonk/releases/latest/download/plonk.exe)** and run it. No installer. A blue icon appears next to the clock.
 2. When Windows asks, **allow plonk on private networks**. That lets your iPhone reach it.
 3. Right click the icon and choose **Start with Windows** to keep it running.
 
@@ -127,6 +134,27 @@ It compiles with `csc.exe` from .NET Framework 4.8, which ships with Windows, an
 - [ ] Send copied text and links from the iPhone, not only screenshots
 - [ ] LocalSend protocol support
 - [ ] Signed release
+
+## FAQ
+
+**Does it work without wifi, or across networks?**
+No. The iPhone and the PC need to be on the same network. That is also why nothing ever touches the internet.
+
+**How is this different from LocalSend or KDE Connect?**
+Those are great, but you open an app and pick a device every time. plonk has no app on the phone: a tap on the back of the iPhone does it, and the result is already on your clipboard.
+
+**Is the exe safe?**
+The [build workflow](../../actions/workflows/build.yml) compiles it from this repository on every change, and each release lists the file's SHA256. You can also build it yourself in a few seconds with `app\build.cmd`.
+
+**My PC got a new IP address and it stopped working.**
+Open **Pair iPhone...** again and paste the new setup code into the Text action of both shortcuts. Giving the PC a fixed IP in your router avoids this.
+
+**Mac or Android?**
+Not yet. Windows and iPhone is the gap plonk fills.
+
+## Uninstall
+
+Quit plonk from the tray icon and delete `plonk.exe`. Settings live in `%APPDATA%\plonk`, received files in `Pictures\plonk` and `Downloads\plonk`. Delete the two shortcuts on the iPhone and set Back Tap to None.
 
 ## Contributing
 
