@@ -1,30 +1,137 @@
-# plonk
+<p align="center">
+  <img src="docs/icon.svg" width="72" height="72" alt="plonk logo">
+</p>
 
-Your iPhone, straight to your PC. Screenshots, links and files between iPhone and Windows in one tap.
+<h1 align="center">plonk</h1>
 
-- No account, no cloud, nothing leaves your wifi.
-- Windows app next to the clock. The iPhone side uses Shortcuts and Back Tap, nothing from the App Store.
-- LocalSend protocol support is planned.
+<p align="center">
+  <b>Your iPhone and PC, one tap apart.</b><br>
+  Screenshots, links and anything you copy. Both ways. No account, no cloud, no App Store app.
+</p>
 
-Status: early. The website lives in `docs/` (GitHub Pages).
+<p align="center">
+  <a href="../../releases/latest"><b>Download for Windows</b></a> ·
+  <a href="https://dotsystemsdevs.github.io/plonk/">Website</a> ·
+  <a href="#set-up-your-iphone">Set up your iPhone</a>
+</p>
 
-## Build
+<p align="center">
+  <img src=".github/assets/demo.gif" width="760" alt="A screenshot taken on an iPhone lands on a Windows PC, ready to paste">
+</p>
 
-Windows only, no installs needed. Run `app\build.cmd`. It uses the C# compiler that ships with Windows and writes `app\bin\plonk.exe`.
+## Why
 
-## HTTP API (for iOS Shortcuts)
+You take a screenshot on your phone and need it on your PC. Today that means messaging it to yourself, emailing it, or waiting for a cloud to sync. AirDrop does not work with Windows.
 
-The app listens on port 53318 (set `port` in `%APPDATA%\plonk\config.json` to change it). Every request needs the token from the same file, as header `X-Plonk-Token` or query `?t=`. Wrong or missing token returns 401.
+plonk is the missing AirDrop for iPhone and Windows. Tap the back of your iPhone and the screenshot is on your PC clipboard. Copy a link on your PC, tap three times, and it is on your phone.
+
+## What it does
+
+| | |
+| --- | --- |
+| **iPhone to PC** | Double tap the back of your iPhone. Your latest screenshot is copied on the PC. Press Ctrl+V anywhere. |
+| **PC to iPhone** | Copy anything on the PC (text, a link, an image). Triple tap the back of your iPhone. It is on your phone's clipboard. |
+| **Private** | Everything goes straight over your own wifi. Nothing is uploaded, there is no account and no telemetry. |
+| **Tiny** | One 45 KB exe that sits next to the clock. Built with the C# compiler that already ships with Windows. |
+
+## Install
+
+1. **Download** `plonk.exe` from [Releases](../../releases/latest) and run it. A blue icon appears next to the clock.
+2. When Windows asks, **allow plonk on private networks**. That lets your iPhone reach it.
+3. Right click the icon and choose **Start with Windows** to keep it running.
+
+Windows may show a SmartScreen warning the first time, because the exe is not code signed yet. Click **More info**, then **Run anyway**. Or build it yourself, see [Build from source](#build-from-source).
+
+Requirements: Windows 10 or 11, and an iPhone 8 or newer (Back Tap needs iOS 14). Both on the same wifi.
+
+## Set up your iPhone
+
+Right click the plonk icon and choose **Pair iPhone...**. Scan the QR code with the iPhone camera. The page that opens shows your **setup code**, a line like:
+
+```
+http://192.168.1.20:53318/t/your-token/
+```
+
+Then make two shortcuts in the Shortcuts app.
+
+**Send To PC** (phone to PC)
+
+1. In Shortcuts, tap **+**.
+2. Add **Text** and paste your setup code.
+3. Add **Get Latest Screenshots** (1 screenshot).
+4. Add **Get Contents of URL**. Set the URL to the **Text** variable followed by `send`. Tap the arrow, set **Method** to **POST**, **Request Body** to **File**, and **File** to **Latest Screenshots**.
+5. Name it **Send To PC**.
+
+**Get From PC** (PC to phone)
+
+1. New shortcut, add **Text** with the same setup code.
+2. Add **Get Contents of URL** with the **Text** variable followed by `get`.
+3. Add **Copy to Clipboard**.
+4. Name it something you can say to Siri, like **Get From PC**.
+
+**Back Tap**
+
+Settings, Accessibility, Touch, **Back Tap**. Set **Double Tap** to *Send To PC* and **Triple Tap** to *Get From PC*. The first run asks if the shortcut may connect to your PC. Choose **Always Allow**.
+
+Ready-made shortcuts you install with one tap are coming.
+
+## How it works
+
+```
+iPhone                                         Windows PC
+Back Tap runs a Shortcut  ── HTTP on your wifi ──>  plonk.exe puts it on the clipboard
+```
+
+plonk.exe is a small HTTP server on port 53318 inside your local network. The iPhone side is two standard iOS Shortcuts, so there is nothing to install from the App Store. Every request carries a random token that only your paired phone knows.
+
+## Privacy and security
+
+- No cloud, no account, no analytics. plonk never talks to the internet.
+- Requests without the right token get `401`. The token is generated on first run and stored in `%APPDATA%\plonk\config.json`.
+- Traffic is plain HTTP inside your network, because iOS Shortcuts refuse self signed certificates. Use plonk on networks you trust, like your home wifi. See [SECURITY.md](SECURITY.md).
+- Received screenshots are saved to `Pictures\plonk`, other files to `Downloads\plonk`.
+
+## HTTP API
+
+Use it from your own Shortcuts, scripts or curl. Pass the token in the path (`/t/<token>/...`), as header `X-Plonk-Token`, or as query `?t=`.
 
 | Request | What it does |
 | --- | --- |
 | `POST /send` with `Content-Type: image/*` | Saves to `Pictures\plonk` and copies the image to the PC clipboard |
 | `POST /send` with `Content-Type: text/plain` | Copies the text to the PC clipboard |
 | `POST /send` with anything else | Saves to `Downloads\plonk` (name from header `X-Plonk-Name`) and copies the file |
-| `GET /get` | Returns the PC clipboard: text, PNG image, or a single file (name in `X-Plonk-Name`). 204 if empty |
-| `GET /setup?t=TOKEN` | Mobile page with the setup code for the Shortcuts |
+| `GET /get` | Returns the PC clipboard: text, PNG image, or a single file (name in `X-Plonk-Name`). `204` if empty |
+| `GET /setup` | Mobile page with the setup code |
 | `GET /ping` | `{"ok":true,"name":"<pc name>"}` |
 
-Example: `curl -X POST -H "X-Plonk-Token: TOKEN" -H "Content-Type: text/plain" --data "hello" http://PC-IP:53318/send`
+```sh
+curl -X POST -H "Content-Type: text/plain" --data "hello" http://PC-IP:53318/t/TOKEN/send
+```
 
-License: MIT
+Change the port with `port` in `config.json`.
+
+## Build from source
+
+No SDK or installs needed. On Windows:
+
+```bat
+app\build.cmd
+```
+
+It compiles with `csc.exe` from .NET Framework 4.8, which ships with Windows, and writes `app\bin\plonk.exe`.
+
+## Roadmap
+
+- [x] Windows tray app, iPhone to PC and PC to iPhone
+- [ ] One tap install links for both shortcuts
+- [ ] Send copied text and links from the iPhone, not only screenshots
+- [ ] LocalSend protocol support
+- [ ] Signed release
+
+## Contributing
+
+Issues and pull requests are welcome. Keep it small and simple, that is the whole point. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE)
