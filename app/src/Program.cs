@@ -93,14 +93,22 @@ namespace Plonk
             SmoothingMode old = g.SmoothingMode;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             float s = size / 64f;
-            using (GraphicsPath bg = RoundRect(x, y, size, size, 16 * s))
-            using (LinearGradientBrush br = new LinearGradientBrush(new RectangleF(x, y, size, size),
-                ColorTranslator.FromHtml("#5b9bff"), ColorTranslator.FromHtml("#2f6fe6"), 90f))
+            using (GraphicsPath bg = RoundRect(x, y, size, size, 15 * s))
+            using (SolidBrush br = new SolidBrush(ColorTranslator.FromHtml("#2f6fe6")))
                 g.FillPath(br, bg);
-            using (GraphicsPath stem = RoundRect(x + 17 * s, y + 17 * s, 8.5f * s, 34 * s, 4.25f * s))
-                g.FillPath(Brushes.White, stem);
-            using (Pen ring = new Pen(Color.White, 8.5f * s))
-                g.DrawEllipse(ring, x + 22.5f * s, y + 17.5f * s, 21 * s, 21 * s);
+            // Swap mark: arrow right on top, arrow left below (70% white).
+            float w = Math.Max(1.5f, 5f * s);
+            using (Pen top = new Pen(Color.White, w))
+            using (Pen bottom = new Pen(Color.FromArgb(179, 255, 255, 255), w))
+            {
+                top.StartCap = bottom.StartCap = LineCap.Round;
+                top.EndCap = bottom.EndCap = LineCap.Round;
+                top.LineJoin = bottom.LineJoin = LineJoin.Round;
+                g.DrawLine(top, x + 15 * s, y + 25 * s, x + 45 * s, y + 25 * s);
+                g.DrawLines(top, new PointF[] { new PointF(x + 37 * s, y + 17 * s), new PointF(x + 45 * s, y + 25 * s), new PointF(x + 37 * s, y + 33 * s) });
+                g.DrawLine(bottom, x + 49 * s, y + 41 * s, x + 19 * s, y + 41 * s);
+                g.DrawLines(bottom, new PointF[] { new PointF(x + 27 * s, y + 33 * s), new PointF(x + 19 * s, y + 41 * s), new PointF(x + 27 * s, y + 49 * s) });
+            }
             g.SmoothingMode = old;
         }
 
