@@ -4,6 +4,8 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-31
+
 ### Changed
 - One shortcut instead of two. **plonk** sends your screenshot if it is less than two minutes old, otherwise it brings the PC clipboard to the iPhone. Siri works out of the box, Back Tap is optional.
 - The setup page has one **Add plonk** button that copies your link and opens the shortcut. The manual build guide is gone.
@@ -24,5 +26,6 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 - Token on every request, compared in constant time.
 - Recent menu and Start with Windows.
 
-[Unreleased]: https://github.com/dotsystemsdevs/plonk/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/dotsystemsdevs/plonk/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/dotsystemsdevs/plonk/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/dotsystemsdevs/plonk/releases/tag/v0.1.0
