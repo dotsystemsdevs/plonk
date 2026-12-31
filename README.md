@@ -59,7 +59,7 @@ Requirements: Windows 10 or 11, and an iPhone on iOS 14 or newer. Both on the sa
 
 That is it. Run it with **Hey Siri, plonk**, from the Shortcuts app, or put it on Back Tap (Settings, Accessibility, Touch, **Back Tap**, **Double Tap**: plonk). The first run asks if the shortcut may connect to your PC. Choose **Always Allow**.
 
-The shortcut is [plonk on iCloud](https://www.icloud.com/shortcuts/2bf817b91b2d4ccd827b128ab0156a13). It holds no address or token until you paste yours.
+The shortcut is [plonk on iCloud](https://www.icloud.com/shortcuts/6be605f5f2384df2a9a14d87daa093b5). It holds no address or token until you paste yours.
 
 ## How it works
 

@@ -56,7 +56,7 @@ namespace Plonk
     public sealed class PlonkServer
     {
         // The one shared shortcut. It holds no link: Import Question asks for it.
-        public const string SHORTCUT_URL = "https://www.icloud.com/shortcuts/2bf817b91b2d4ccd827b128ab0156a13";
+        public const string SHORTCUT_URL = "https://www.icloud.com/shortcuts/6be605f5f2384df2a9a14d87daa093b5";
         private const long MaxBody = 200L * 1024 * 1024;
 
         private readonly Config config;

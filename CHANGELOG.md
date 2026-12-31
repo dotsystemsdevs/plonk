@@ -4,6 +4,11 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-31
+
+### Fixed
+- The Add plonk shortcut now asks for your link when you add it. In 0.1.1 it skipped the question, so the shortcut had no address.
+
 ## [0.1.1] - 2026-12-31
 
 ### Changed
@@ -26,6 +31,7 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 - Token on every request, compared in constant time.
 - Recent menu and Start with Windows.
 
-[Unreleased]: https://github.com/dotsystemsdevs/plonk/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/dotsystemsdevs/plonk/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/dotsystemsdevs/plonk/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/dotsystemsdevs/plonk/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/dotsystemsdevs/plonk/releases/tag/v0.1.0
