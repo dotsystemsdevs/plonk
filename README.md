@@ -39,7 +39,7 @@ plonk is the missing AirDrop for iPhone and Windows. One shortcut does both ways
 | **iPhone to PC** | Take a screenshot and run plonk (Siri, Back Tap or the Shortcuts app). It is copied on the PC. Press Ctrl+V anywhere. |
 | **PC to iPhone** | Copy anything on the PC (text, a link, an image). Run plonk. It is on your phone's clipboard. |
 | **Private** | Everything goes straight over your own wifi. Nothing is uploaded, there is no account and no telemetry. |
-| **Tiny** | One 45 KB exe that sits next to the clock. Built with the C# compiler that already ships with Windows. |
+| **Tiny** | One 64 KB exe that sits next to the clock. Built with the C# compiler that already ships with Windows. |
 
 ## Install
 
