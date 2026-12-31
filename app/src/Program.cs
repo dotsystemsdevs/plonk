@@ -1,0 +1,308 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.IO;
+using System.Net.Sockets;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Threading;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+namespace Plonk
+{
+    public sealed class Config
+    {
+        public int Port = 53318;
+        public string Token = "";
+        public bool StartWithWindows;
+        public bool IsNew;
+
+        private static string FilePath()
+        {
+            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "plonk");
+            Directory.CreateDirectory(dir);
+            return Path.Combine(dir, "config.json");
+        }
+
+        public static Config Load()
+        {
+            Config c = new Config();
+            try
+            {
+                string p = FilePath();
+                if (File.Exists(p))
+                {
+                    JavaScriptSerializer js = new JavaScriptSerializer();
+                    Dictionary<string, object> d = js.Deserialize<Dictionary<string, object>>(File.ReadAllText(p));
+                    object v;
+                    if (d.TryGetValue("port", out v)) c.Port = Convert.ToInt32(v);
+                    if (d.TryGetValue("token", out v) && v != null) c.Token = v.ToString();
+                    if (d.TryGetValue("startWithWindows", out v)) c.StartWithWindows = Convert.ToBoolean(v);
+                }
+            }
+            catch (Exception) { }
+
+            if (c.Port < 1 || c.Port > 65535) c.Port = 53318;
+            if (c.Token.Length < 16)
+            {
+                c.Token = NewToken();
+                c.IsNew = true;
+                c.Save();
+            }
+            return c;
+        }
+
+        public void Save()
+        {
+            Dictionary<string, object> d = new Dictionary<string, object>();
+            d["port"] = Port;
+            d["token"] = Token;
+            d["startWithWindows"] = StartWithWindows;
+            File.WriteAllText(FilePath(), new JavaScriptSerializer().Serialize(d));
+        }
+
+        private static string NewToken()
+        {
+            byte[] b = new byte[18];
+            using (RNGCryptoServiceProvider rng = new RNGCryptoServiceProvider()) rng.GetBytes(b);
+            return Convert.ToBase64String(b).Replace('+', '-').Replace('/', '_'); // 24 chars, no padding
+        }
+    }
+
+    public static class Art
+    {
+        public static GraphicsPath RoundRect(float x, float y, float w, float h, float r)
+        {
+            float d = r * 2;
+            GraphicsPath p = new GraphicsPath();
+            p.AddArc(x, y, d, d, 180, 90);
+            p.AddArc(x + w - d, y, d, d, 270, 90);
+            p.AddArc(x + w - d, y + h - d, d, d, 0, 90);
+            p.AddArc(x, y + h - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+
+        // Matches docs/icon.svg (64 unit grid).
+        public static void DrawIcon(Graphics g, float x, float y, float size)
+        {
+            SmoothingMode old = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            float s = size / 64f;
+            using (GraphicsPath bg = RoundRect(x, y, size, size, 16 * s))
+            using (LinearGradientBrush br = new LinearGradientBrush(new RectangleF(x, y, size, size),
+                ColorTranslator.FromHtml("#5b9bff"), ColorTranslator.FromHtml("#2f6fe6"), 90f))
+                g.FillPath(br, bg);
+            using (GraphicsPath stem = RoundRect(x + 17 * s, y + 17 * s, 8.5f * s, 34 * s, 4.25f * s))
+                g.FillPath(Brushes.White, stem);
+            using (Pen ring = new Pen(Color.White, 8.5f * s))
+                g.DrawEllipse(ring, x + 22.5f * s, y + 17.5f * s, 21 * s, 21 * s);
+            g.SmoothingMode = old;
+        }
+
+        public static Icon MakeIcon(int size)
+        {
+            using (Bitmap bmp = new Bitmap(size, size, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+            {
+                using (Graphics g = Graphics.FromImage(bmp))
+                {
+                    g.Clear(Color.Transparent);
+                    DrawIcon(g, 0, 0, size);
+                }
+                IntPtr h = bmp.GetHicon();
+                try { return (Icon)Icon.FromHandle(h).Clone(); }
+                finally { Native.DestroyIcon(h); }
+            }
+        }
+    }
+
+    public static class Native
+    {
+        [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+        [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h);
+        [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+    }
+
+    public sealed class TrayApp : ApplicationContext
+    {
+        private readonly Config config;
+        private readonly NotifyIcon tray;
+        private readonly ContextMenuStrip menu;
+        private readonly Control sync;
+        private readonly PlonkServer server;
+        private readonly List<RecentItem> recent = new List<RecentItem>();
+        private readonly Icon icon;
+        private ToolStripMenuItem recentMenu;
+        private ToolStripMenuItem startItem;
+
+        private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+
+        public TrayApp()
+        {
+            config = Config.Load();
+            icon = Art.MakeIcon(32);
+
+            sync = new Control();
+            sync.CreateControl();
+            IntPtr force = sync.Handle;
+
+            menu = new ContextMenuStrip();
+            menu.Items.Add("Pair iPhone...", null, delegate { ShowPair(); });
+            menu.Items.Add("Open plonk folder", null, delegate { OpenFolder(); });
+            recentMenu = new ToolStripMenuItem("Recent");
+            menu.Items.Add(recentMenu);
+            menu.Items.Add(new ToolStripSeparator());
+            startItem = new ToolStripMenuItem("Start with Windows");
+            startItem.CheckOnClick = false;
+            startItem.Click += delegate { ToggleStart(); };
+            menu.Items.Add(startItem);
+            menu.Items.Add("Quit", null, delegate { Quit(); });
+            menu.Opening += delegate { RefreshMenu(); };
+
+            tray = new NotifyIcon();
+            tray.Icon = icon;
+            tray.Text = "plonk";
+            tray.ContextMenuStrip = menu;
+            tray.MouseUp += delegate(object s, MouseEventArgs e)
+            {
+                if (e.Button == MouseButtons.Left) ShowPair();
+            };
+            tray.Visible = true;
+
+            server = new PlonkServer(config, sync);
+            server.Balloon = delegate(string title, string text) { Balloon(title, text); };
+            server.Recent = delegate(RecentItem item)
+            {
+                recent.Insert(0, item);
+                while (recent.Count > 5) recent.RemoveAt(recent.Count - 1);
+            };
+
+            try
+            {
+                server.Start();
+            }
+            catch (SocketException ex)
+            {
+                if (ex.SocketErrorCode == SocketError.AddressAlreadyInUse || ex.SocketErrorCode == SocketError.AccessDenied)
+                    Balloon("plonk", "plonk could not start: port " + config.Port + " is busy");
+                else
+                    Balloon("plonk", "plonk could not start: " + ex.Message);
+            }
+
+            if (config.IsNew) ShowPair();
+        }
+
+        private void Balloon(string title, string text)
+        {
+            tray.ShowBalloonTip(3000, title, text, ToolTipIcon.None);
+        }
+
+        private void ShowPair()
+        {
+            PairForm.ShowSingle(config, icon);
+        }
+
+        private void OpenFolder()
+        {
+            try { Process.Start("explorer.exe", "\"" + PlonkServer.PicturesDir() + "\""); }
+            catch (Exception) { }
+        }
+
+        private bool AutostartOn()
+        {
+            try
+            {
+                using (RegistryKey k = Registry.CurrentUser.OpenSubKey(RunKey, false))
+                    return k != null && k.GetValue("plonk") != null;
+            }
+            catch (Exception) { return false; }
+        }
+
+        private void ToggleStart()
+        {
+            bool on = !AutostartOn();
+            try
+            {
+                using (RegistryKey k = Registry.CurrentUser.CreateSubKey(RunKey))
+                {
+                    if (on) k.SetValue("plonk", "\"" + Application.ExecutablePath + "\"");
+                    else k.DeleteValue("plonk", false);
+                }
+                config.StartWithWindows = on;
+                config.Save();
+            }
+            catch (Exception) { }
+        }
+
+        private void RefreshMenu()
+        {
+            startItem.Checked = AutostartOn();
+            recentMenu.DropDownItems.Clear();
+            if (recent.Count == 0)
+            {
+                ToolStripMenuItem none = new ToolStripMenuItem("Nothing yet");
+                none.Enabled = false;
+                recentMenu.DropDownItems.Add(none);
+                return;
+            }
+            foreach (RecentItem item in recent)
+            {
+                RecentItem it = item;
+                recentMenu.DropDownItems.Add(it.Label.Length > 0 ? it.Label : "(empty)", null, delegate { CopyAgain(it); });
+            }
+        }
+
+        private void CopyAgain(RecentItem it)
+        {
+            try
+            {
+                if (it.Kind == "text")
+                {
+                    Clipboard.SetDataObject(it.Text, true, 5, 50);
+                }
+                else if (it.Kind == "image")
+                {
+                    using (Image img = Image.FromFile(it.Path)) Clipboard.SetImage(new Bitmap(img));
+                }
+                else
+                {
+                    System.Collections.Specialized.StringCollection sc = new System.Collections.Specialized.StringCollection();
+                    sc.Add(it.Path);
+                    Clipboard.SetFileDropList(sc);
+                }
+                Balloon("Copied again", "Paste with Ctrl+V");
+            }
+            catch (Exception) { }
+        }
+
+        private void Quit()
+        {
+            server.Stop();
+            tray.Visible = false;
+            tray.Dispose();
+            ExitThread();
+        }
+    }
+
+    public static class Program
+    {
+        [STAThread]
+        public static void Main()
+        {
+            bool created;
+            using (Mutex mutex = new Mutex(true, "Local\\plonk-single-instance", out created))
+            {
+                if (!created) return;
+                Native.SetProcessDPIAware();
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                Application.Run(new TrayApp());
+                GC.KeepAlive(mutex);
+            }
+        }
+    }
+}
