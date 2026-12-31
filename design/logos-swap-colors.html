@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>plonk swap colors</title>
+<style>
+  body { margin: 0; background: #0b0b0d; color: #f3f3f5; font: 15px/1.4 -apple-system, "Segoe UI", system-ui, sans-serif; padding: 40px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p.sub { color: #9a9aa3; margin: 0 0 32px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; max-width: 1080px; }
+  .card { background: #141417; border: 1px solid #26262c; border-radius: 18px; padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .num { align-self: flex-start; font-weight: 700; font-size: 18px; }
+  .big { width: 140px; height: 140px; }
+  .row { display: flex; align-items: center; gap: 18px; }
+  .row svg { display: block; }
+  .tray { background: #1c1c20; border-radius: 8px; padding: 8px 12px; display: flex; gap: 10px; align-items: center; font-size: 11px; color: #ddd; }
+  .light { background: #f3f3f5; border-radius: 10px; padding: 8px; }
+  .name { font-weight: 600; } .why { color: #9a9aa3; font-size: 13px; text-align: center; }
+</style>
+</head>
+<body>
+<h1>plonk: swap in nine colors</h1>
+<p class="sub">Each shown big, as an app icon, in the Windows tray and on a light background.</p>
+<div class="grid" id="g"></div>
+
+<script>
+// Each option is an SVG body on a 64x64 canvas.
+var R = '<rect width="64" height="64" rx="15" ';
+var opts = [["Orange","The original.","<rect width=\"64\" height=\"64\" rx=\"15\" fill=\"#ff5a36\"/><path d=\"M15 25h30M37 17l8 8-8 8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M49 41H19M27 33l-8 8 8 8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\".7\"/>"],["Blue","Calm, techy, matches the site accent.","<rect width=\"64\" height=\"64\" rx=\"15\" fill=\"#2f6fe6\"/><path d=\"M15 25h30M37 17l8 8-8 8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M49 41H19M27 33l-8 8 8 8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\".7\"/>"],["Black","Minimal, nerdy, quiet in the tray.","<rect width=\"64\" height=\"64\" rx=\"15\" fill=\"#111114\"/><path d=\"M15 25h30M37 17l8 8-8 8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M49 41H19M27 33l-8 8 8 8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\".7\"/>"],["Green","Fresh, reads as \"done\".","<rect width=\"64\" height=\"64\" rx=\"15\" fill=\"#12b76a\"/><path d=\"M15 25h30M37 17l8 8-8 8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M49 41H19M27 33l-8 8 8 8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\".7\"/>"],["Violet","Bold and a bit playful.","<rect width=\"64\" height=\"64\" rx=\"15\" fill=\"#6e56f8\"/><path d=\"M15 25h30M37 17l8 8-8 8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M49 41H19M27 33l-8 8 8 8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\".7\"/>"],["Yellow","Loud and happy, dark arrows.","<rect width=\"64\" height=\"64\" rx=\"15\" fill=\"#ffd21f\"/><path d=\"M15 25h30M37 17l8 8-8 8\" fill=\"none\" stroke=\"#111114\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M49 41H19M27 33l-8 8 8 8\" fill=\"none\" stroke=\"#111114\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\".7\"/>"],["White","Clean, orange arrows.","<rect width=\"64\" height=\"64\" rx=\"15\" fill=\"#f6f6f8\"/><path d=\"M15 25h30M37 17l8 8-8 8\" fill=\"none\" stroke=\"#ff5a36\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M49 41H19M27 33l-8 8 8 8\" fill=\"none\" stroke=\"#ff5a36\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\".7\"/>"],["Sunset","Orange to pink gradient.","<defs><linearGradient id=\"a1\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ff8a3d\"/><stop offset=\"1\" stop-color=\"#ff3d7f\"/></linearGradient></defs><rect width=\"64\" height=\"64\" rx=\"15\" fill=\"url(#a1)\"/><path d=\"M15 25h30M37 17l8 8-8 8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M49 41H19M27 33l-8 8 8 8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\".7\"/>"],["Ocean","Blue to teal gradient.","<defs><linearGradient id=\"a1\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#3b82f6\"/><stop offset=\"1\" stop-color=\"#14b8a6\"/></linearGradient></defs><rect width=\"64\" height=\"64\" rx=\"15\" fill=\"url(#a1)\"/><path d=\"M15 25h30M37 17l8 8-8 8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M49 41H19M27 33l-8 8 8 8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\".7\"/>"]];
+var g = document.getElementById('g');
+opts.forEach(function (o, i) {
+  var svg = function (s, id) { return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 64 64">' + o[2].replace(/id="a(\d)"/g, 'id="a$1' + id + '"').replace(/url\(#a(\d)\)/g, 'url(#a$1' + id + ')') + '</svg>'; };
+  g.insertAdjacentHTML('beforeend',
+    '<div class="card"><div class="num">' + (i + 1) + '</div>' +
+    '<div class="big">' + svg(140, 'b' + i) + '</div>' +
+    '<div class="row">' + svg(48, 'm' + i) +
+    '<div class="tray">' + svg(16, 't' + i) + '<span>14:02</span></div>' +
+    '<div class="light">' + svg(32, 'l' + i) + '</div></div>' +
+    '<div class="name">' + o[0] + '</div><div class="why">' + o[1] + '</div></div>');
+});
+</script>
+</body>
+</html>
