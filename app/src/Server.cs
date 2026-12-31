@@ -174,6 +174,15 @@ namespace Plonk
             int q = target.IndexOf('?');
             req.Path = q >= 0 ? target.Substring(0, q) : target;
             if (q >= 0) ParseQuery(target.Substring(q + 1), req.Query);
+            // Setup code form for iOS Shortcuts: /t/<token>/send, /t/<token>/get
+            if (req.Path.StartsWith("/t/"))
+            {
+                string rest = req.Path.Substring(3);
+                int slash = rest.IndexOf('/');
+                string tok = slash >= 0 ? rest.Substring(0, slash) : rest;
+                req.Query["t"] = tok;
+                req.Path = slash >= 0 ? rest.Substring(slash) : "/";
+            }
 
             for (int i = 1; i < lines.Length; i++)
             {
@@ -519,11 +528,8 @@ namespace Plonk
 
         private HttpResponse HandleSetup()
         {
-            Dictionary<string, object> code = new Dictionary<string, object>();
-            code["host"] = Net.LanIp();
-            code["port"] = config.Port;
-            code["token"] = config.Token;
-            string codeJson = json.Serialize(code);
+            // One line the Shortcuts append "send" or "get" to.
+            string codeJson = "http://" + Net.LanIp() + ":" + config.Port + "/t/" + config.Token + "/";
 
             bool haveShortcuts = SEND_SHORTCUT_URL.Length > 0 && GET_SHORTCUT_URL.Length > 0;
             string shortcuts = haveShortcuts
