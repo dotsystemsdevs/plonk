@@ -4,6 +4,11 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Fixed
+- Opening plonk by hand now shows the QR pair window every time, not only on first run.
+- Opening plonk while it is already running shows the pair window instead of doing nothing.
+- Start with Windows launches quietly to the tray (`--background`).
+
 ## [0.1.0] - 2026-12-31
 
 ### Added

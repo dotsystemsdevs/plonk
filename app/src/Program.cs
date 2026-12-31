@@ -149,7 +149,7 @@ namespace Plonk
 
         private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
-        public TrayApp()
+        public TrayApp(bool background)
         {
             config = Config.Load();
             icon = Art.MakeIcon(32);
@@ -201,7 +201,22 @@ namespace Plonk
                     Balloon("plonk", "plonk could not start: " + ex.Message);
             }
 
-            if (config.IsNew) ShowPair();
+            // A second launch signals this event; show the pair window when it fires.
+            EventWaitHandle showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Program.ShowEventName);
+            Thread watcher = new Thread(delegate ()
+            {
+                while (true)
+                {
+                    showEvent.WaitOne();
+                    try { sync.BeginInvoke((MethodInvoker)delegate { ShowPair(); }); }
+                    catch (Exception) { return; }
+                }
+            });
+            watcher.IsBackground = true;
+            watcher.Start();
+
+            // Opened by hand: show the QR code right away. Started with Windows: stay quietly in the tray.
+            if (!background || config.IsNew) ShowPair();
         }
 
         private void Balloon(string title, string text)
@@ -237,7 +252,7 @@ namespace Plonk
             {
                 using (RegistryKey k = Registry.CurrentUser.CreateSubKey(RunKey))
                 {
-                    if (on) k.SetValue("plonk", "\"" + Application.ExecutablePath + "\"");
+                    if (on) k.SetValue("plonk", "\"" + Application.ExecutablePath + "\" " + Program.BackgroundArg);
                     else k.DeleteValue("plonk", false);
                 }
                 config.StartWithWindows = on;
@@ -298,17 +313,33 @@ namespace Plonk
 
     public static class Program
     {
+        public const string ShowEventName = "Local\\plonk-show-pair";
+        public const string BackgroundArg = "--background";
+
         [STAThread]
-        public static void Main()
+        public static void Main(string[] args)
         {
+            bool background = Array.IndexOf(args, BackgroundArg) >= 0;
             bool created;
             using (Mutex mutex = new Mutex(true, "Local\\plonk-single-instance", out created))
             {
-                if (!created) return;
+                if (!created)
+                {
+                    // plonk is already running: ask it to show the pair window instead of exiting silently
+                    if (!background)
+                    {
+                        try
+                        {
+                            using (EventWaitHandle ev = EventWaitHandle.OpenExisting(ShowEventName)) ev.Set();
+                        }
+                        catch (Exception) { }
+                    }
+                    return;
+                }
                 Native.SetProcessDPIAware();
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
-                Application.Run(new TrayApp());
+                Application.Run(new TrayApp(background));
                 GC.KeepAlive(mutex);
             }
         }
