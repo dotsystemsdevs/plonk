@@ -4,11 +4,15 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Changed
+- One shortcut instead of two. **plonk** sends your screenshot if it is less than two minutes old, otherwise it brings the PC clipboard to the iPhone. Siri works out of the box, Back Tap is optional.
+- The setup page has one **Add plonk** button that copies your link and opens the shortcut. The manual build guide is gone.
+
 ### Fixed
 - Opening plonk by hand now shows the QR pair window every time, not only on first run.
 - Opening plonk while it is already running shows the pair window instead of doing nothing.
 - Start with Windows launches quietly to the tray (`--background`).
-- The setup page on the iPhone shows the new logo and step by step instructions after the code.
+- The setup page on the iPhone shows the new logo.
 
 ## [0.1.0] - 2026-12-31
 

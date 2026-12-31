@@ -55,8 +55,8 @@ namespace Plonk
 
     public sealed class PlonkServer
     {
-        public const string SEND_SHORTCUT_URL = "";
-        public const string GET_SHORTCUT_URL = "";
+        // The one shared shortcut. It holds no link: Import Question asks for it.
+        public const string SHORTCUT_URL = "https://www.icloud.com/shortcuts/2bf817b91b2d4ccd827b128ab0156a13";
         private const long MaxBody = 200L * 1024 * 1024;
 
         private readonly Config config;
@@ -531,22 +531,10 @@ namespace Plonk
             // One line the Shortcuts append "send" or "get" to.
             string codeJson = "http://" + Net.LanIp() + ":" + config.Port + "/t/" + config.Token + "/";
 
-            bool haveShortcuts = SEND_SHORTCUT_URL.Length > 0 && GET_SHORTCUT_URL.Length > 0;
-            string shortcuts = haveShortcuts
-                ? "<a class='btn' href='" + Html(SEND_SHORTCUT_URL) + "'>Add Send to PC</a>"
-                  + "<a class='btn' href='" + Html(GET_SHORTCUT_URL) + "'>Add Get from PC</a>"
-                : "<a class='btn' href='shortcuts://create-shortcut'>Open Shortcuts</a>"
-                  + "<ol class='steps'>"
-                  + "<li><b>Send To PC</b><span>New shortcut. Add <i>Text</i> and paste the code. Add <i>Get Latest Screenshots</i>. Add <i>Get Contents of URL</i>: tap URL, pick <i>Text</i>, type <code>send</code>. Tap the arrow: Method <i>POST</i>, Request Body <i>File</i>, File <i>Latest Screenshots</i>. Name it <i>Send To PC</i>.</span></li>"
-                  + "<li><b>Get From PC</b><span>New shortcut. Add <i>Text</i> with the code. Add <i>Get Contents of URL</i>: pick <i>Text</i>, type <code>get</code>. Add <i>Copy to Clipboard</i>. Name it <i>Get From PC</i>.</span></li>"
-                  + "<li><b>Back Tap</b><span>Settings, Accessibility, Touch, Back Tap. Double Tap: <i>Send To PC</i>. Triple Tap: <i>Get From PC</i>.</span></li>"
-                  + "<li><b>Try it</b><span>Take a screenshot, double tap the back of the iPhone, press Ctrl+V on the PC. The first time, tap <i>Always Allow</i>.</span></li>"
-                  + "</ol>";
-
             string page = SetupHtml
                 .Replace("{{NAME}}", Html(Environment.MachineName))
                 .Replace("{{CODE}}", Html(codeJson))
-                .Replace("{{SHORTCUTS}}", shortcuts);
+                .Replace("{{SHORTCUT}}", Html(SHORTCUT_URL));
 
             HttpResponse r = new HttpResponse();
             r.ContentType = "text/html; charset=utf-8";
@@ -573,28 +561,83 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-.03em;margin:28px 0 8px}
 textarea{width:100%;margin-top:22px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px;font:13px/1.4 ui-monospace,Consolas,monospace;resize:none;height:96px}
 .btn{display:block;text-align:center;text-decoration:none;border:0;width:100%;margin-top:12px;padding:15px;border-radius:14px;font:600 17px -apple-system,'Segoe UI',system-ui,sans-serif;background:var(--accent);color:#fff}
 .btn.alt{background:#fff;color:#0b0b0d}
-p.muted{margin-top:14px}
-.steps{list-style:none;padding:0;margin:28px 0 0;counter-reset:s}
-.steps li{counter-increment:s;position:relative;padding:0 0 22px 44px}
-.steps li:before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--surface);border:1px solid var(--line);font:600 14px/26px -apple-system,'Segoe UI',sans-serif;text-align:center}
-.steps b{display:block;font-size:17px}
-.steps span{display:block;color:var(--muted);font-size:15px;margin-top:2px}
-.steps i{font-style:normal;color:var(--ink)}
-.steps code{font:14px ui-monospace,Consolas,monospace;color:var(--ink);background:var(--surface);padding:1px 6px;border-radius:6px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.count{color:var(--muted);font-size:14px}
+.bar{height:4px;background:var(--line);border-radius:4px;margin-top:18px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.step{display:none}.step.on{display:block}
+.do{list-style:none;padding:0;margin:22px 0 0;counter-reset:d}
+.do li{counter-increment:d;position:relative;padding:12px 0 12px 42px;border-bottom:1px solid var(--line);font-size:16px}
+.do li:last-child{border-bottom:0}
+.do li:before{content:counter(d);position:absolute;left:0;top:11px;width:28px;height:28px;border-radius:50%;background:var(--surface);border:1px solid var(--line);font:600 14px/26px -apple-system,'Segoe UI',sans-serif;text-align:center;color:var(--muted)}
+.do code{font:15px ui-monospace,Consolas,monospace;background:var(--surface);border:1px solid var(--line);padding:1px 7px;border-radius:6px}
+.nav{display:flex;gap:10px;margin-top:22px}.nav .btn{margin-top:0}
+.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+.copy{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.tip{margin-top:16px;color:var(--muted);font-size:14px}
 </style></head><body>
-<div class='logo'><svg viewBox='0 0 64 64' aria-hidden='true'><rect width='64' height='64' rx='15' fill='#2f6fe6'/><g fill='none' stroke='#fff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'><path d='M15 25h30M37 17l8 8-8 8'/><path d='M49 41H19M27 33l-8 8 8 8' opacity='.7'/></g></svg>plonk</div>
+<div class='top'><div class='logo'><svg viewBox='0 0 64 64' aria-hidden='true'><rect width='64' height='64' rx='15' fill='#2f6fe6'/><g fill='none' stroke='#fff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'><path d='M15 25h30M37 17l8 8-8 8'/><path d='M49 41H19M27 33l-8 8 8 8' opacity='.7'/></g></svg>plonk</div><div class='count' id='n'></div></div>
+<div class='bar'><i id='p'></i></div>
+
+<section class='step'>
 <h1>Connected to {{NAME}}</h1>
-<p class='muted'>Copy the setup code, then follow the four steps below.</p>
+<p class='muted'>One shortcut, about a minute.</p>
 <textarea id='c' readonly>{{CODE}}</textarea>
-<button class='btn alt' id='b' type='button'>Copy setup code</button>
-{{SHORTCUTS}}
+<p class='tip'>This is your link to this PC. Keep it private.</p>
+<button class='btn' data-next type='button'>Start</button>
+</section>
+
+<section class='step'>
+<h1>Add plonk</h1>
+<p class='muted'>The button copies your link and opens the shortcut.</p>
+<ol class='do'><li>Tap <b>Add plonk</b></li><li>Tap <b>Set Up Shortcut</b></li><li>Paste your link, then <b>Add Shortcut</b></li></ol>
+<a class='btn' data-copy data-next href='{{SHORTCUT}}'>Add plonk</a>
+<button class='btn copy' data-copy type='button'>Copy link again</button>
+<div class='nav'><button class='btn ghost' data-back type='button'>Back</button><button class='btn alt' data-next type='button'>Next</button></div>
+</section>
+
+<section class='step'>
+<h1>Try it</h1>
+<p class='muted'>The first run asks for permission once.</p>
+<ol class='do'><li>Take a screenshot</li><li>Say <b>Hey Siri, plonk</b>, or run plonk in Shortcuts</li><li>Tap <b>Always Allow</b></li><li>Press <b>Ctrl+V</b> on the PC</li></ol>
+<p class='tip'>No screenshot in the last two minutes? Then plonk brings what you copied on the PC to the iPhone.</p>
+<div class='nav'><button class='btn ghost' data-back type='button'>Back</button><button class='btn alt' data-next type='button'>It worked</button></div>
+</section>
+
+<section class='step'>
+<h1>You are set</h1>
+<p class='muted'>Want it on a tap? Settings, Accessibility, Touch, Back Tap, Double Tap: plonk.</p>
+<div class='nav'><button class='btn ghost' data-back type='button'>Back</button></div>
+</section>
+
 <script>
-document.getElementById('b').onclick=function(){
-  var t=document.getElementById('c'),b=this;
-  function done(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy setup code'},1500)}
-  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.value).then(done)}
-  else{t.focus();t.select();t.setSelectionRange(0,t.value.length);try{document.execCommand('copy');done()}catch(e){}}
-};
+(function(){
+  var steps=document.querySelectorAll('.step'),i=0,key='plonk-step';
+  try{i=Math.min(parseInt(localStorage.getItem(key)||'0',10)||0,steps.length-1)}catch(e){}
+  function show(k){
+    i=Math.max(0,Math.min(k,steps.length-1));
+    for(var s=0;s<steps.length;s++)steps[s].className='step'+(s===i?' on':'');
+    document.getElementById('n').textContent=i===0?'':'Step '+i+' of '+(steps.length-2);
+    document.getElementById('p').style.width=(i/(steps.length-1)*100)+'%';
+    try{localStorage.setItem(key,String(i))}catch(e){}
+    window.scrollTo(0,0);
+  }
+  function copy(b,then){
+    var t=document.getElementById('c'),old=b.textContent;
+    function done(){b.textContent='Copied';setTimeout(function(){b.textContent=old;if(then)then()},then?400:1500)}
+    if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.value).then(done,function(){fallback()})}else{fallback()}
+    function fallback(){t.focus();t.select();t.setSelectionRange(0,t.value.length);try{document.execCommand('copy')}catch(e){}t.blur();done()}
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('button,a');if(!b)return;
+    if(b.hasAttribute('data-copy')){
+      var href=b.tagName==='A'?b.getAttribute('href'):null;if(href)e.preventDefault();
+      var nx=b.hasAttribute('data-next');
+      copy(b,(href||nx)?function(){if(nx)show(i+1);if(href)location.href=href}:null);return}
+    if(b.hasAttribute('data-next'))show(i+1);
+    if(b.hasAttribute('data-back'))show(i-1);
+  });
+  show(i);
+})();
 </script></body></html>";
     }
 

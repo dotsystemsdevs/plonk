@@ -30,14 +30,14 @@
 
 You take a screenshot on your phone and need it on your PC. Today that means messaging it to yourself, emailing it, or waiting for a cloud to sync. AirDrop does not work with Windows.
 
-plonk is the missing AirDrop for iPhone and Windows. Tap the back of your iPhone and the screenshot is on your PC clipboard. Copy a link on your PC, tap three times, and it is on your phone.
+plonk is the missing AirDrop for iPhone and Windows. One shortcut does both ways. Just took a screenshot? It goes to your PC clipboard. Otherwise plonk brings what you copied on the PC to your phone.
 
 ## What it does
 
 | | |
 | --- | --- |
-| **iPhone to PC** | Double tap the back of your iPhone. Your latest screenshot is copied on the PC. Press Ctrl+V anywhere. |
-| **PC to iPhone** | Copy anything on the PC (text, a link, an image). Triple tap the back of your iPhone. It is on your phone's clipboard. |
+| **iPhone to PC** | Take a screenshot and run plonk (Siri, Back Tap or the Shortcuts app). It is copied on the PC. Press Ctrl+V anywhere. |
+| **PC to iPhone** | Copy anything on the PC (text, a link, an image). Run plonk. It is on your phone's clipboard. |
 | **Private** | Everything goes straight over your own wifi. Nothing is uploaded, there is no account and no telemetry. |
 | **Tiny** | One 45 KB exe that sits next to the clock. Built with the C# compiler that already ships with Windows. |
 
@@ -49,47 +49,26 @@ plonk is the missing AirDrop for iPhone and Windows. Tap the back of your iPhone
 
 Windows may show a SmartScreen warning the first time, because the exe is not code signed yet. Click **More info**, then **Run anyway**. Or build it yourself, see [Build from source](#build-from-source).
 
-Requirements: Windows 10 or 11, and an iPhone 8 or newer (Back Tap needs iOS 14). Both on the same wifi.
+Requirements: Windows 10 or 11, and an iPhone on iOS 14 or newer. Both on the same wifi.
 
 ## Set up your iPhone
 
-Right click the plonk icon and choose **Pair iPhone...**. Scan the QR code with the iPhone camera. The page that opens shows your **setup code**, a line like:
+1. Right click the plonk icon and choose **Pair iPhone...**. Scan the QR code with the iPhone camera.
+2. On the page that opens, tap **Add plonk**. It copies your link to this PC and opens the shortcut.
+3. Tap **Set Up Shortcut**, paste the link, then **Add Shortcut**.
 
-```
-http://192.168.1.20:53318/t/your-token/
-```
+That is it. Run it with **Hey Siri, plonk**, from the Shortcuts app, or put it on Back Tap (Settings, Accessibility, Touch, **Back Tap**, **Double Tap**: plonk). The first run asks if the shortcut may connect to your PC. Choose **Always Allow**.
 
-Then make two shortcuts in the Shortcuts app.
-
-**Send To PC** (phone to PC)
-
-1. In Shortcuts, tap **+**.
-2. Add **Text** and paste your setup code.
-3. Add **Get Latest Screenshots** (1 screenshot).
-4. Add **Get Contents of URL**. Set the URL to the **Text** variable followed by `send`. Tap the arrow, set **Method** to **POST**, **Request Body** to **File**, and **File** to **Latest Screenshots**.
-5. Name it **Send To PC**.
-
-**Get From PC** (PC to phone)
-
-1. New shortcut, add **Text** with the same setup code.
-2. Add **Get Contents of URL** with the **Text** variable followed by `get`.
-3. Add **Copy to Clipboard**.
-4. Name it something you can say to Siri, like **Get From PC**.
-
-**Back Tap**
-
-Settings, Accessibility, Touch, **Back Tap**. Set **Double Tap** to *Send To PC* and **Triple Tap** to *Get From PC*. The first run asks if the shortcut may connect to your PC. Choose **Always Allow**.
-
-Ready-made shortcuts you install with one tap are coming.
+The shortcut is [plonk on iCloud](https://www.icloud.com/shortcuts/2bf817b91b2d4ccd827b128ab0156a13). It holds no address or token until you paste yours.
 
 ## How it works
 
 ```
-iPhone                                         Windows PC
-Back Tap runs a Shortcut  ── HTTP on your wifi ──>  plonk.exe puts it on the clipboard
+iPhone                                    Windows PC
+plonk shortcut  ── HTTP on your wifi ──>  plonk.exe puts it on the clipboard
 ```
 
-plonk.exe is a small HTTP server on port 53318 inside your local network. The iPhone side is two standard iOS Shortcuts, so there is nothing to install from the App Store. Every request carries a random token that only your paired phone knows.
+plonk.exe is a small HTTP server on port 53318 inside your local network. The iPhone side is one standard iOS Shortcut, so there is nothing to install from the App Store. If your latest screenshot is less than two minutes old, the shortcut sends it (`POST /send`). Otherwise it fetches the PC clipboard (`GET /get`). Every request carries a random token that only your paired phone knows.
 
 ## Privacy and security
 
@@ -130,7 +109,7 @@ It compiles with `csc.exe` from .NET Framework 4.8, which ships with Windows, an
 ## Roadmap
 
 - [x] Windows tray app, iPhone to PC and PC to iPhone
-- [ ] One tap install links for both shortcuts
+- [x] One shortcut, installed from the setup page
 - [ ] Send copied text and links from the iPhone, not only screenshots
 - [ ] LocalSend protocol support
 - [ ] Signed release
@@ -141,20 +120,20 @@ It compiles with `csc.exe` from .NET Framework 4.8, which ships with Windows, an
 No. The iPhone and the PC need to be on the same network. That is also why nothing ever touches the internet.
 
 **How is this different from LocalSend or KDE Connect?**
-Those are great, but you open an app and pick a device every time. plonk has no app on the phone: a tap on the back of the iPhone does it, and the result is already on your clipboard.
+Those are great, but you open an app and pick a device every time. plonk has no app on the phone: one Siri phrase or a tap on the back of the iPhone does it, and the result is already on your clipboard.
 
 **Is the exe safe?**
 The [build workflow](../../actions/workflows/build.yml) compiles it from this repository on every change, and each release lists the file's SHA256. You can also build it yourself in a few seconds with `app\build.cmd`.
 
 **My PC got a new IP address and it stopped working.**
-Open **Pair iPhone...** again and paste the new setup code into the Text action of both shortcuts. Giving the PC a fixed IP in your router avoids this.
+Open **Pair iPhone...** again, copy the new link and paste it into the Text action of the plonk shortcut. Giving the PC a fixed IP in your router avoids this.
 
 **Mac or Android?**
 Not yet. Windows and iPhone is the gap plonk fills.
 
 ## Uninstall
 
-Quit plonk from the tray icon and delete `plonk.exe`. Settings live in `%APPDATA%\plonk`, received files in `Pictures\plonk` and `Downloads\plonk`. Delete the two shortcuts on the iPhone and set Back Tap to None.
+Quit plonk from the tray icon and delete `plonk.exe`. Settings live in `%APPDATA%\plonk`, received files in `Pictures\plonk` and `Downloads\plonk`. Delete the plonk shortcut on the iPhone and, if you used it, set Back Tap to None.
 
 ## Contributing
 
