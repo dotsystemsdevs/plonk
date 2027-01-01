@@ -58,7 +58,7 @@ namespace Plonk
     public sealed class PlonkServer
     {
         // The one shared shortcut. It holds no link: Import Question asks for it.
-        public const string SHORTCUT_URL = "https://www.icloud.com/shortcuts/6be605f5f2384df2a9a14d87daa093b5";
+        public const string SHORTCUT_URL = "https://www.icloud.com/shortcuts/94b6e7254f3a42268e1f73e01c4d29ca";
         private const long MaxBody = 200L * 1024 * 1024;
 
         private readonly Config config;
@@ -638,7 +638,7 @@ textarea{width:100%;margin-top:22px;background:var(--surface);color:var(--ink);b
 <div class='row'><span class='ico'>iPhone</span><span class='arr'>&rarr;</span><span class='ico'>PC</span><p>Take a screenshot. It is on the PC by itself. Press <b>Ctrl+V</b>.</p></div>
 <div class='row'><span class='ico'>PC</span><span class='arr'>&rarr;</span><span class='ico'>iPhone</span><p>Copy on the PC. Say <b>Hey Siri, plonk</b>. Paste on the iPhone.</p></div>
 </div>
-<p class='tip'>Setup takes 4 short steps, about two minutes. Keep this page open.</p>
+<p class='tip'>Setup is 3 steps and takes about a minute. Keep this page open.</p>
 <button class='btn' data-next type='button'>Start</button>
 </section>
 
@@ -661,19 +661,11 @@ textarea{width:100%;margin-top:22px;background:var(--surface);color:var(--ink);b
 </section>
 
 <section class='step'>
-<h1>Make screenshots go by themselves</h1>
-<p class='muted'>Tap the button. The Shortcuts app opens. Then:</p>
-<ol class='do'><li>Tap <b>Automation</b></li><li>Tap <b>+</b> at the bottom</li><li>Search <b>Screenshot</b> and tap it</li><li>Search <b>Run Shortcut</b> and tap it</li><li>Tap the blue word <b>Shortcut</b> and choose <b>plonk</b></li><li>Tap <b>&lsaquo;</b> at the top left. Done.</li></ol>
-<a class='btn' href='shortcuts://'>Open Shortcuts</a>
-<p class='tip'>Needs iOS 27. On an older iPhone, skip this step: say Hey Siri, plonk right after a screenshot instead.</p>
-<div class='nav'><button class='btn ghost' data-back type='button'>Back</button><button class='btn alt' data-next type='button'>Done, next</button></div>
-</section>
-
-<section class='step'>
 <h1>Try it</h1>
 <p class='muted'>One test, then you are done.</p>
 <ol class='do'><li>Take a screenshot: side button + volume up</li><li>If the iPhone asks anything: tap <b>Always Allow</b></li><li>On the PC, press <b>Ctrl+V</b>. Your screenshot is there.</li></ol>
 <p class='tip'>Always Allow, not Allow Once. Otherwise it asks every time.</p>
+<p class='tip'>Nothing on the PC? Open Shortcuts, tap plonk, tap the arrow next to Screenshot and turn on <b>Automation</b>. Needs iOS 27. On an older iPhone, say Hey Siri, plonk after a screenshot.</p>
 <div class='nav'><button class='btn ghost' data-back type='button'>Back</button><button class='btn alt' data-next type='button'>It worked</button></div>
 </section>
 
@@ -690,7 +682,7 @@ textarea{width:100%;margin-top:22px;background:var(--surface);color:var(--ink);b
 
 <script>
 (function(){
-  var steps=document.querySelectorAll('.step'),i=0,key='plonk-step';
+  var steps=document.querySelectorAll('.step'),i=0,key='plonk-step3';
   try{i=Math.min(parseInt(localStorage.getItem(key)||'0',10)||0,steps.length-1)}catch(e){}
   function show(k){
     i=Math.max(0,Math.min(k,steps.length-1));

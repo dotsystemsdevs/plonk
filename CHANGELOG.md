@@ -7,15 +7,16 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 ### Added
 - A card pops up bottom right when something arrives: the screenshot, Copied, a Copy button, Open, and you can drag the image into any app.
 - History window (click the tray icon): everything between the iPhone and the PC as a chat, iPhone on the left, PC on the right. Click to copy, double-click to open. Stored only on this PC.
-- Setup step "Make screenshots go by themselves": an iOS 27 Screenshot automation runs plonk, so every screenshot lands on the PC by itself.
+- The plonk shortcut now carries an iOS 27 screenshot trigger, so every screenshot lands on the PC by itself with nothing extra to set up.
 - A small request log in `%APPDATA%\plonk\log.txt` (method, path, sizes, status; never the token), kept under 100 KB.
 
 ### Changed
-- Clearer setup: a start screen that shows what plonk does, one action per step (Copy link, Add plonk, automation, try it), every tap spelled out including Get Shortcut.
+- Clearer setup: a start screen that shows what plonk does, three steps (Copy link, Add plonk, try it), every tap spelled out including Get Shortcut.
 - Setup tells you to tap Always Allow, so the shortcut stops asking every time.
 - Back Tap tip now suggests Triple Tap, since Double Tap is often taken.
 
 ### Fixed
+- Asking Siri for plonk within two minutes of a screenshot now brings the PC clipboard instead of sending the screenshot again.
 - An image sent to the bare link (without `send` at the end) is now saved instead of refused with 404. A bare GET brings the PC clipboard.
 
 ## [0.1.2] - 2026-12-31
