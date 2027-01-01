@@ -5,6 +5,8 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 ## [Unreleased]
 
 ### Added
+- A card pops up bottom right when something arrives: the screenshot, Copied, a Copy button, Open, and you can drag the image into any app.
+- History window (click the tray icon): everything between the iPhone and the PC as a chat, iPhone on the left, PC on the right. Click to copy, double-click to open. Stored only on this PC.
 - Setup step "Make screenshots go by themselves": an iOS 27 Screenshot automation runs plonk, so every screenshot lands on the PC by itself.
 - A small request log in `%APPDATA%\plonk\log.txt` (method, path, sizes, status; never the token), kept under 100 KB.
 
@@ -36,6 +38,8 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 ## [0.1.0] - 2026-12-31
 
 ### Added
+- A card pops up bottom right when something arrives: the screenshot, Copied, a Copy button, Open, and you can drag the image into any app.
+- History window (click the tray icon): everything between the iPhone and the PC as a chat, iPhone on the left, PC on the right. Click to copy, double-click to open. Stored only on this PC.
 - Windows tray app with a local HTTP receiver on port 53318.
 - iPhone to PC: screenshots and files land on the PC clipboard, saved to `Pictures\plonk` and `Downloads\plonk`.
 - PC to iPhone: `GET /get` returns the PC clipboard (text, image or file).

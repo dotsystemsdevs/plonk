@@ -159,6 +159,7 @@ namespace Plonk
             IntPtr force = sync.Handle;
 
             menu = new ContextMenuStrip();
+            menu.Items.Add("History", null, delegate { ShowHistory(); });
             menu.Items.Add("Pair iPhone...", null, delegate { ShowPair(); });
             menu.Items.Add("Open plonk folder", null, delegate { OpenFolder(); });
             recentMenu = new ToolStripMenuItem("Recent");
@@ -177,14 +178,22 @@ namespace Plonk
             tray.ContextMenuStrip = menu;
             tray.MouseUp += delegate(object s, MouseEventArgs e)
             {
-                if (e.Button == MouseButtons.Left) ShowPair();
+                if (e.Button == MouseButtons.Left) { if (config.IsNew) ShowPair(); else ShowHistory(); }
             };
             tray.Visible = true;
 
             server = new PlonkServer(config, sync);
             server.Balloon = delegate(string title, string text) { Balloon(title, text); };
+            server.Arrived = delegate(RecentItem item, string title)
+            {
+                RecentItem it = item;
+                ToastForm.ShowFor(it, title, delegate { CopyAgain(it, false); });
+            };
+            History.Load();
+            server.Sent = delegate(RecentItem item) { History.Add(item); };
             server.Recent = delegate(RecentItem item)
             {
+                History.Add(item);
                 recent.Insert(0, item);
                 while (recent.Count > 5) recent.RemoveAt(recent.Count - 1);
             };
@@ -222,6 +231,11 @@ namespace Plonk
         private void Balloon(string title, string text)
         {
             tray.ShowBalloonTip(3000, title, text, ToolTipIcon.None);
+        }
+
+        private void ShowHistory()
+        {
+            HistoryForm.ShowSingle(icon, delegate(RecentItem it) { CopyAgain(it, false); }, delegate { ShowPair(); });
         }
 
         private void ShowPair()
@@ -275,11 +289,11 @@ namespace Plonk
             foreach (RecentItem item in recent)
             {
                 RecentItem it = item;
-                recentMenu.DropDownItems.Add(it.Label.Length > 0 ? it.Label : "(empty)", null, delegate { CopyAgain(it); });
+                recentMenu.DropDownItems.Add(it.Label.Length > 0 ? it.Label : "(empty)", null, delegate { CopyAgain(it, true); });
             }
         }
 
-        private void CopyAgain(RecentItem it)
+        private void CopyAgain(RecentItem it, bool tell)
         {
             try
             {
@@ -297,7 +311,7 @@ namespace Plonk
                     sc.Add(it.Path);
                     Clipboard.SetFileDropList(sc);
                 }
-                Balloon("Copied again", "Paste with Ctrl+V");
+                if (tell) Balloon("Copied again", "Paste with Ctrl+V");
             }
             catch (Exception) { }
         }

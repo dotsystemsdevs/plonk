@@ -20,6 +20,8 @@ namespace Plonk
         public string Label;
         public string Text;
         public string Path;
+        public bool Out;      // true: PC to iPhone
+        public long At;       // DateTime ticks
     }
 
     public sealed class HttpRequest
@@ -67,7 +69,9 @@ namespace Plonk
 
         // Both callbacks run on the UI thread.
         public Action<string, string> Balloon;
+        public Action<RecentItem, string> Arrived;
         public Action<RecentItem> Recent;
+        public Action<RecentItem> Sent;
 
         public PlonkServer(Config config, Control sync)
         {
@@ -457,7 +461,8 @@ namespace Plonk
         private void Add(RecentItem item, string title)
         {
             if (Recent != null) Recent(item);
-            if (Balloon != null) Balloon(title, "Copied. Paste with Ctrl+V");
+            if (Arrived != null) Arrived(item, title);
+            else if (Balloon != null) Balloon(title, "Copied. Paste with Ctrl+V");
         }
 
         private static string Shorten(string s)
@@ -478,6 +483,28 @@ namespace Plonk
             public string Text;
             public byte[] Png;
             public string FilePath;
+        }
+
+        private static RecentItem SentItem(ClipSnapshot snap)
+        {
+            RecentItem it = new RecentItem();
+            it.Out = true;
+            if (snap.Text != null) { it.Kind = "text"; it.Text = snap.Text; it.Label = Shorten(snap.Text); }
+            else if (snap.FilePath != null) { it.Kind = "file"; it.Path = snap.FilePath; it.Label = System.IO.Path.GetFileName(snap.FilePath); }
+            else
+            {
+                it.Kind = "image";
+                try
+                {
+                    string dir = System.IO.Path.Combine(PicturesDir(), "sent");
+                    Directory.CreateDirectory(dir);
+                    it.Path = UniquePath(dir, "plonk-sent-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".png");
+                    File.WriteAllBytes(it.Path, snap.Png);
+                    it.Label = System.IO.Path.GetFileName(it.Path);
+                }
+                catch (Exception) { it.Kind = "text"; it.Text = "(image)"; it.Label = "(image)"; }
+            }
+            return it;
         }
 
         private HttpResponse HandleGet()
@@ -513,6 +540,7 @@ namespace Plonk
                 if (snap.Text != null || snap.Png != null || snap.FilePath != null)
                 {
                     if (Balloon != null) Balloon("Sent to iPhone", "Got it.");
+                    if (Sent != null) Sent(SentItem(snap));
                 }
             });
 
