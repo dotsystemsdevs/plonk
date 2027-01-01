@@ -5,22 +5,27 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 ## [Unreleased]
 
 ### Added
-- plonk warns when Windows Firewall blocks it (a dismissed prompt leaves a silent Block rule) and opens the page to fix it.
+- plonk warns when Windows Firewall blocks it (a dismissed prompt leaves a silent Block rule) and opens the page to fix it. It reads the firewall through its own API, so it works on any Windows language and only for the network you are on.
 - A card pops up bottom right when something arrives: the screenshot, Copied, a Copy button, Open, and you can drag the image into any app.
 - History window (click the tray icon): everything between the iPhone and the PC as a chat, iPhone on the left, PC on the right. Click to copy, double-click to open. Stored only on this PC.
-- The plonk shortcut now carries an iOS 27 screenshot trigger, so every screenshot lands on the PC by itself with nothing extra to set up.
+- The plonk shortcut now carries an iOS 27 screenshot trigger. iPhone keeps imported triggers off, so setup has a Turn on automatic step with a button that opens plonk in Shortcuts.
 - A small request log in `%APPDATA%\plonk\log.txt` (method, path, sizes, status; never the token), kept under 100 KB.
 
 ### Changed
+- Everything received lands in one folder, `Downloads\plonk` (screenshots used to go to `Pictures\plonk`). Clearing the history can delete those files too.
 - First run installs plonk to `%LOCALAPPDATA%\Programs\plonk` with a Start menu entry, so the download can go and the firewall rule stays with one path. Run with `--portable` to skip.
 - Start with Windows is on by default, like LocalSend and Phone Link, so screenshots still land after a restart.
 - Opening plonk again shows the history once you have paired, not the QR code.
 - The tray tooltip says if plonk is ready.
-- Clearer setup: a start screen that shows what plonk does, three steps (Copy link, Add plonk, try it), every tap spelled out including Get Shortcut.
+- Clearer setup: a start screen that shows what plonk does, four steps (Copy link, Add plonk, Turn on automatic, Try it), and it tells you to tap Replace if you had plonk before, every tap spelled out including Get Shortcut.
 - Setup tells you to tap Always Allow, so the shortcut stops asking every time.
 - Back Tap tip now suggests Triple Tap, since Double Tap is often taken.
 
 ### Fixed
+- History window no longer leaks memory or freezes on each arrival, and a very long copied text no longer wipes the history.
+- Dragging the image out of the arrival card no longer fails if the card closes mid-drag.
+- Setup no longer shows Step 4 of 3 on the last page.
+- Installing a new plonk while an old one runs replaces it instead of giving up.
 - Asking Siri for plonk within two minutes of a screenshot now brings the PC clipboard instead of sending the screenshot again.
 - An image sent to the bare link (without `send` at the end) is now saved instead of refused with 404. A bare GET brings the PC clipboard.
 

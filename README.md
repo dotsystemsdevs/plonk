@@ -59,7 +59,7 @@ Requirements: Windows 10 or 11, and an iPhone on iOS 14 or newer. Both on the sa
 
 That is it. Run it with **Hey Siri, plonk**, from the Shortcuts app, or put it on Back Tap (Settings, Accessibility, Touch, **Back Tap**, **Triple Tap**: plonk). The first run asks if the shortcut may connect to your PC. Choose **Always Allow**, not Allow Once.
 
-**Automatic on iOS 27:** the shortcut starts by itself on every screenshot, no Automation to set up. If nothing arrives, open Shortcuts, tap plonk, tap the arrow next to Screenshot and turn on Automation.
+**Automatic on iOS 27:** the shortcut carries a screenshot trigger. iPhone keeps it off after you add it, so the setup page has a step with an Open plonk button: tap the arrow next to Screenshot and turn on Automation.
 
 The shortcut is [plonk on iCloud](https://www.icloud.com/shortcuts/94b6e7254f3a42268e1f73e01c4d29ca). It holds no address or token until you paste yours.
 
@@ -77,7 +77,7 @@ plonk.exe is a small HTTP server on port 53318 inside your local network. The iP
 - No cloud, no account, no analytics. plonk never talks to the internet.
 - Requests without the right token get `401`. The token is generated on first run and stored in `%APPDATA%\plonk\config.json`.
 - Traffic is plain HTTP inside your network, because iOS Shortcuts refuse self signed certificates. Use plonk on networks you trust, like your home wifi. See [SECURITY.md](SECURITY.md).
-- Received screenshots are saved to `Pictures\plonk`, other files to `Downloads\plonk`.
+- Everything received is saved in one folder, `Downloads\plonk`, like AirDrop. Clear the history and plonk offers to delete those files too.
 
 ## HTTP API
 
@@ -85,7 +85,7 @@ Use it from your own Shortcuts, scripts or curl. Pass the token in the path (`/t
 
 | Request | What it does |
 | --- | --- |
-| `POST /send` with `Content-Type: image/*` | Saves to `Pictures\plonk` and copies the image to the PC clipboard |
+| `POST /send` with `Content-Type: image/*` | Saves to `Downloads\plonk` and copies the image to the PC clipboard |
 | `POST /send` with `Content-Type: text/plain` | Copies the text to the PC clipboard |
 | `POST /send` with anything else | Saves to `Downloads\plonk` (name from header `X-Plonk-Name`) and copies the file |
 | `GET /get` | Returns the PC clipboard: text, PNG image, or a single file (name in `X-Plonk-Name`). `204` if empty |
@@ -135,7 +135,7 @@ Not yet. Windows and iPhone is the gap plonk fills.
 
 ## Uninstall
 
-Quit plonk from the tray icon, delete `%LOCALAPPDATA%\Programs\plonk` and the plonk entry in the Start menu. Settings live in `%APPDATA%\plonk`, received files in `Pictures\plonk` and `Downloads\plonk`. Delete the plonk shortcut on the iPhone and, if you used it, set Back Tap to None.
+Quit plonk from the tray icon, delete `%LOCALAPPDATA%\Programs\plonk` and the plonk entry in the Start menu. Settings live in `%APPDATA%\plonk`, received files in `Downloads\plonk`. Delete the plonk shortcut on the iPhone and, if you used it, set Back Tap to None.
 
 ## Contributing
 

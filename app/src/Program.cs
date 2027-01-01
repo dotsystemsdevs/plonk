@@ -181,6 +181,8 @@ namespace Plonk
                 if (e.Button == MouseButtons.Left) { if (config.IsNew) ShowPair(); else ShowHistory(); }
             };
             tray.Visible = true;
+            tray.BalloonTipClicked += delegate { if (firewallBlocked) OpenFirewall(); firewallBlocked = false; };
+            tray.BalloonTipClosed += delegate { firewallBlocked = false; };
 
             server = new PlonkServer(config, sync);
             server.Balloon = delegate(string title, string text) { Balloon(title, text); };
@@ -224,6 +226,16 @@ namespace Plonk
             watcher.IsBackground = true;
             watcher.Start();
 
+            // A newer plonk being installed asks this one to step aside.
+            EventWaitHandle quitEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Program.QuitEventName);
+            Thread quitter = new Thread(delegate ()
+            {
+                quitEvent.WaitOne();
+                try { sync.BeginInvoke((MethodInvoker)delegate { Quit(); }); } catch (Exception) { }
+            });
+            quitter.IsBackground = true;
+            quitter.Start();
+
             // Like LocalSend and Phone Link: on by default, so screenshots still land after a restart.
             if (config.IsNew && !AutostartOn()) ToggleStart();
             tray.Text = server.Running ? "plonk: ready on " + Environment.MachineName : "plonk: not running";
@@ -241,31 +253,13 @@ namespace Plonk
             string exe = Path.GetFullPath(Application.ExecutablePath);
             Thread t = new Thread(delegate ()
             {
+                if (!Firewall.Blocks(exe)) return;
+                PlonkServer.Note("Windows Firewall blocks " + exe);
                 try
                 {
-                    ProcessStartInfo psi = new ProcessStartInfo("netsh", "advfirewall firewall show rule name=all dir=in verbose");
-                    psi.UseShellExecute = false; psi.CreateNoWindow = true; psi.RedirectStandardOutput = true;
-                    string outp;
-                    using (Process p = Process.Start(psi)) { outp = p.StandardOutput.ReadToEnd(); p.WaitForExit(15000); }
-                    bool blocked = false;
-                    foreach (string rule in outp.Replace("\r", "").Split(new string[] { "\n\n" }, StringSplitOptions.RemoveEmptyEntries))
-                    {
-                        if (rule.IndexOf(exe, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                        foreach (string line in rule.Split('\n'))
-                        {
-                            string l = line.Trim();
-                            int c = l.IndexOf(':');
-                            if (c < 0) continue;
-                            string v = l.Substring(c + 1).Trim();
-                            if (v.StartsWith("Block", StringComparison.OrdinalIgnoreCase)) blocked = true;
-                        }
-                    }
-                    if (!blocked) return;
-                    PlonkServer.Note("Windows Firewall blocks " + exe);
                     sync.BeginInvoke((MethodInvoker)delegate
                     {
                         firewallBlocked = true;
-                        tray.BalloonTipClicked += delegate { if (firewallBlocked) OpenFirewall(); };
                         tray.ShowBalloonTip(10000, "Windows Firewall blocks plonk", "Nothing from the iPhone gets through. Click here, find plonk and tick Private.", ToolTipIcon.Warning);
                         tray.Text = "plonk: blocked by Windows Firewall";
                     });
@@ -286,6 +280,7 @@ namespace Plonk
 
         private void Balloon(string title, string text)
         {
+            firewallBlocked = false;
             tray.ShowBalloonTip(3000, title, text, ToolTipIcon.None);
         }
 
@@ -301,7 +296,7 @@ namespace Plonk
 
         private void OpenFolder()
         {
-            try { Process.Start("explorer.exe", "\"" + PlonkServer.PicturesDir() + "\""); }
+            try { Process.Start("explorer.exe", "\"" + PlonkServer.DropDir() + "\""); }
             catch (Exception) { }
         }
 
@@ -384,6 +379,43 @@ namespace Plonk
     // plonk has no installer. On first run from Downloads it copies itself to
     // %LOCALAPPDATA%\Programs\plonk, adds a Start menu entry and runs from there,
     // so deleting the download does not break Start with Windows.
+    // Reads Windows Firewall through its COM API, so it works on any Windows language.
+    public static class Firewall
+    {
+        public static bool Blocks(string exe)
+        {
+            try
+            {
+                Type pt = Type.GetTypeFromProgID("HNetCfg.FwPolicy2");
+                if (pt == null) return false;
+                object policy = Activator.CreateInstance(pt);
+                int current = Convert.ToInt32(Get(policy, "CurrentProfileTypes"));
+                object rules = Get(policy, "Rules");
+                foreach (object r in (System.Collections.IEnumerable)rules)
+                {
+                    try // one odd rule must not stop the scan
+                    {
+                        string app = Get(r, "ApplicationName") as string;
+                        if (app == null || !string.Equals(app.Trim(), exe, StringComparison.OrdinalIgnoreCase)) continue;
+                        if (!Convert.ToBoolean(Get(r, "Enabled"))) continue;
+                        if (Convert.ToInt32(Get(r, "Direction")) != 1) continue; // inbound
+                        if (Convert.ToInt32(Get(r, "Action")) != 0) continue;    // block
+                        if ((Convert.ToInt32(Get(r, "Profiles")) & current) == 0) continue; // not the network we are on
+                        return true;
+                    }
+                    catch (Exception) { }
+                }
+            }
+            catch (Exception) { }
+            return false;
+        }
+
+        private static object Get(object o, string name)
+        {
+            return o.GetType().InvokeMember(name, System.Reflection.BindingFlags.GetProperty, null, o, null);
+        }
+    }
+
     public static class Installer
     {
         public static string Dir()
@@ -400,10 +432,28 @@ namespace Plonk
                 string target = Path.Combine(Dir(), "plonk.exe");
                 if (string.Equals(here, Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase)) return false;
                 Directory.CreateDirectory(Dir());
-                File.Copy(here, target, true);
+                // An older copy may be running from the install folder: ask it to quit so it can be replaced.
+                try
+                {
+                    using (EventWaitHandle q = EventWaitHandle.OpenExisting(Program.QuitEventName)) q.Set();
+                    for (int n = 0; n < 50; n++)
+                    {
+                        bool free;
+                        using (Mutex m = new Mutex(false, Program.MutexName)) { free = m.WaitOne(0); if (free) m.ReleaseMutex(); }
+                        if (free) break;
+                        Thread.Sleep(100);
+                    }
+                }
+                catch (Exception) { } // nothing running
+                for (int n = 0; ; n++)
+                {
+                    try { File.Copy(here, target, true); break; }
+                    catch (IOException) { if (n >= 20) throw; Thread.Sleep(200); } // old copy still closing
+                }
                 StartMenuLink(target);
-                using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
-                    if (k != null && k.GetValue("plonk") != null) k.SetValue("plonk", "\"" + target + "\" " + Program.BackgroundArg);
+                // Installing means start with Windows, also for someone updating from an older copy.
+                using (RegistryKey k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run"))
+                    if (k != null) k.SetValue("plonk", "\"" + target + "\" " + Program.BackgroundArg);
                 Process.Start(target, string.Join(" ", args));
                 return true;
             }
@@ -427,6 +477,8 @@ namespace Plonk
     public static class Program
     {
         public const string ShowEventName = "Local\\plonk-show-pair";
+        public const string QuitEventName = "Local\\plonk-quit";
+        public const string MutexName = "Local\\plonk-single-instance";
         public const string BackgroundArg = "--background";
 
         [STAThread]
@@ -435,7 +487,7 @@ namespace Plonk
             bool background = Array.IndexOf(args, BackgroundArg) >= 0;
             if (Installer.Relaunched(args)) return; // before the mutex, so the copy can take it
             bool created;
-            using (Mutex mutex = new Mutex(true, "Local\\plonk-single-instance", out created))
+            using (Mutex mutex = new Mutex(true, MutexName, out created))
             {
                 if (!created)
                 {

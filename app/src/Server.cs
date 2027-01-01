@@ -362,7 +362,8 @@ namespace Plonk
             return dir;
         }
 
-        public static string PicturesDir() { return UserDir("Pictures"); }
+        // Everything plonk receives lands in one folder, like AirDrop and LocalSend: Downloads\plonk.
+        public static string DropDir() { return UserDir("Downloads"); }
 
         private static string UniquePath(string dir, string name)
         {
@@ -437,7 +438,7 @@ namespace Plonk
 
                 if (bmp != null)
                 {
-                    string path = UniquePath(PicturesDir(), "plonk-" + stamp + "." + ImageExt(ct));
+                    string path = UniquePath(DropDir(), "plonk-" + stamp + "." + ImageExt(ct));
                     File.WriteAllBytes(path, req.Body);
                     OnUi(delegate
                     {
@@ -456,7 +457,7 @@ namespace Plonk
                 string ext = ct.StartsWith("image/") ? "." + ImageExt(ct) : "";
                 name = "plonk-" + stamp + ext;
             }
-            string fpath = UniquePath(UserDir("Downloads"), name);
+            string fpath = UniquePath(DropDir(), name);
             File.WriteAllBytes(fpath, req.Body);
             OnUi(delegate
             {
@@ -509,7 +510,7 @@ namespace Plonk
                 it.Kind = "image";
                 try
                 {
-                    string dir = System.IO.Path.Combine(PicturesDir(), "sent");
+                    string dir = System.IO.Path.Combine(DropDir(), "sent");
                     Directory.CreateDirectory(dir);
                     it.Path = UniquePath(dir, "plonk-sent-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".png");
                     File.WriteAllBytes(it.Path, snap.Png);
@@ -648,10 +649,10 @@ textarea{width:100%;margin-top:22px;background:var(--surface);color:var(--ink);b
 <h1>Connected to {{NAME}}</h1>
 <p class='muted'>plonk moves things between this iPhone and your PC.</p>
 <div class='how'>
-<div class='row'><span class='ico'>iPhone</span><span class='arr'>&rarr;</span><span class='ico'>PC</span><p>Take a screenshot. It is on the PC by itself. Press <b>Ctrl+V</b>.</p></div>
+<div class='row'><span class='ico'>iPhone</span><span class='arr'>&rarr;</span><span class='ico'>PC</span><p>Take a screenshot. It pops up on the PC by itself, ready to paste.</p></div>
 <div class='row'><span class='ico'>PC</span><span class='arr'>&rarr;</span><span class='ico'>iPhone</span><p>Copy on the PC. Say <b>Hey Siri, plonk</b>. Paste on the iPhone.</p></div>
 </div>
-<p class='tip'>Setup is 3 steps and takes about a minute. Keep this page open.</p>
+<p class='tip'>Setup is 4 short steps, about two minutes. Keep this page open.</p>
 <button class='btn' data-next type='button'>Start</button>
 </section>
 
@@ -667,40 +668,49 @@ textarea{width:100%;margin-top:22px;background:var(--surface);color:var(--ink);b
 <section class='step'>
 <h1>Add the plonk shortcut</h1>
 <p class='muted'>Tap the button below. Then:</p>
-<ol class='do'><li>Tap <b>Get Shortcut</b></li><li>Tap <b>Set Up Shortcut</b></li><li>Tap the empty field, then <b>Paste</b></li><li>Tap <b>Add Shortcut</b></li><li>Come back to this page</li></ol>
+<ol class='do'><li>Tap <b>Get Shortcut</b>, then <b>Set Up Shortcut</b></li><li>Tap the empty field, then <b>Paste</b></li><li>Tap <b>Add Shortcut</b>. Had plonk before? Tap <b>Replace</b>.</li><li>Come back to this page</li></ol>
 <a class='btn' href='{{SHORTCUT}}'>Add plonk</a>
 <button class='link' data-copy type='button'>Field empty? Copy the link again</button>
 <div class='nav'><button class='btn ghost' data-back type='button'>Back</button><button class='btn alt' data-next type='button'>Done, next</button></div>
 </section>
 
 <section class='step'>
+<h1>Turn on automatic</h1>
+<p class='muted'>iPhone keeps new shortcuts from starting by themselves until you say so. Tap the button. Then:</p>
+<ol class='do'><li>Tap the arrow next to <b>Screenshot</b></li><li>Turn on <b>Automation</b></li><li>Tap <b>&lsaquo;</b> at the top left and come back here</li></ol>
+<a class='btn' href='shortcuts://open-shortcut?name=plonk'>Open plonk</a>
+<p class='tip'>Needs iOS 27. On an older iPhone, skip this: say Hey Siri, plonk right after a screenshot.</p>
+<div class='nav'><button class='btn ghost' data-back type='button'>Back</button><button class='btn alt' data-next type='button'>Done, next</button></div>
+</section>
+
+<section class='step'>
 <h1>Try it</h1>
 <p class='muted'>One test, then you are done.</p>
-<ol class='do'><li>Take a screenshot: side button + volume up</li><li>If the iPhone asks anything: tap <b>Always Allow</b></li><li>On the PC, press <b>Ctrl+V</b>. Your screenshot is there.</li></ol>
+<ol class='do'><li>Take a screenshot: side button + volume up</li><li>If the iPhone asks anything: tap <b>Always Allow</b></li><li>Look at the PC: your screenshot pops up bottom right</li></ol>
 <p class='tip'>Always Allow, not Allow Once. Otherwise it asks every time.</p>
-<p class='tip'>Nothing on the PC? Open Shortcuts, tap plonk, tap the arrow next to Screenshot and turn on <b>Automation</b>. Needs iOS 27. On an older iPhone, say Hey Siri, plonk after a screenshot.</p>
+<p class='tip'>Nothing on the PC? Go back one step and check that Automation is on.</p>
 <div class='nav'><button class='btn ghost' data-back type='button'>Back</button><button class='btn alt' data-next type='button'>It worked</button></div>
 </section>
 
 <section class='step'>
 <h1>You are set</h1>
 <div class='how'>
-<div class='row'><span class='ico'>iPhone</span><span class='arr'>&rarr;</span><span class='ico'>PC</span><p>Take a screenshot. Press <b>Ctrl+V</b> on the PC.</p></div>
+<div class='row'><span class='ico'>iPhone</span><span class='arr'>&rarr;</span><span class='ico'>PC</span><p>Take a screenshot. It pops up on the PC. Click <b>Copy</b> or just press <b>Ctrl+V</b>.</p></div>
 <div class='row'><span class='ico'>PC</span><span class='arr'>&rarr;</span><span class='ico'>iPhone</span><p>Copy on the PC. Say <b>Hey Siri, plonk</b>. Paste on the iPhone.</p></div>
 </div>
 <p class='tip'>Rather tap than talk? Settings, Accessibility, Touch, Back Tap, Triple Tap: plonk. Then tap the back of the iPhone three times.</p>
-<p class='tip'>Images land in Pictures\plonk on the PC too.</p>
+<p class='tip'>Everything also lands in Downloads\plonk on the PC.</p>
 <div class='nav'><button class='btn ghost' data-back type='button'>Back</button></div>
 </section>
 
 <script>
 (function(){
-  var steps=document.querySelectorAll('.step'),i=0,key='plonk-step3';
+  var steps=document.querySelectorAll('.step'),i=0,key='plonk-step4';
   try{i=Math.min(parseInt(localStorage.getItem(key)||'0',10)||0,steps.length-1)}catch(e){}
   function show(k){
     i=Math.max(0,Math.min(k,steps.length-1));
     for(var s=0;s<steps.length;s++)steps[s].className='step'+(s===i?' on':'');
-    document.getElementById('n').textContent=i===0?'':'Step '+i+' of '+(steps.length-2);
+    document.getElementById('n').textContent=(i===0||i===steps.length-1)?'':'Step '+i+' of '+(steps.length-2);
     document.getElementById('p').style.width=(i/(steps.length-1)*100)+'%';
     try{localStorage.setItem(key,String(i))}catch(e){}
     window.scrollTo(0,0);

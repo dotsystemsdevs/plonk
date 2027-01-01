@@ -30,7 +30,9 @@ namespace Plonk
             {
                 string f = FilePath();
                 if (!File.Exists(f)) return;
-                List<RecentItem> list = new JavaScriptSerializer().Deserialize<List<RecentItem>>(File.ReadAllText(f));
+                JavaScriptSerializer js = new JavaScriptSerializer();
+                js.MaxJsonLength = int.MaxValue;
+                List<RecentItem> list = js.Deserialize<List<RecentItem>>(File.ReadAllText(f));
                 if (list != null) { Items.Clear(); Items.AddRange(list); }
             }
             catch (Exception) { }
@@ -51,8 +53,21 @@ namespace Plonk
             if (Changed != null) Changed();
         }
 
-        public static void Clear()
+        public static void Clear(bool files)
         {
+            if (files)
+            {
+                string root = Path.GetFullPath(PlonkServer.DropDir()).TrimEnd('\\') + "\\";
+                foreach (RecentItem it in Items)
+                {
+                    try
+                    {
+                        // Only files plonk itself saved, never anything outside Downloads\plonk.
+                        if (it.Path != null && Path.GetFullPath(it.Path).StartsWith(root, StringComparison.OrdinalIgnoreCase) && File.Exists(it.Path)) File.Delete(it.Path);
+                    }
+                    catch (Exception) { }
+                }
+            }
             Items.Clear();
             try { File.Delete(FilePath()); } catch (Exception) { }
             if (Changed != null) Changed();
@@ -146,8 +161,9 @@ namespace Plonk
             clear.Width = S(72);
             clear.Click += delegate
             {
-                if (MessageBox.Show(this, "Clear the history? Files in Pictures\\plonk stay.", "plonk", MessageBoxButtons.OKCancel) == DialogResult.OK)
-                    History.Clear();
+                DialogResult r = MessageBox.Show(this, "Clear the history?\n\nYes: also delete the received files in Downloads\\plonk.\nNo: keep the files.", "plonk", MessageBoxButtons.YesNoCancel);
+                if (r == DialogResult.Yes) History.Clear(true);
+                else if (r == DialogResult.No) History.Clear(false);
             };
             foot.Controls.Add(clear);
 
@@ -193,8 +209,10 @@ namespace Plonk
         private void Rebuild()
         {
             list.SuspendLayout();
-            foreach (Control c in list.Controls) c.Dispose();
+            Control[] old = new Control[list.Controls.Count];
+            list.Controls.CopyTo(old, 0);
             list.Controls.Clear();
+            foreach (Control c in old) c.Dispose();
             foreach (RecentItem it in History.Items) list.Controls.Add(new Bubble(it, s, copy));
             empty.Visible = History.Items.Count == 0;
             list.Visible = History.Items.Count > 0;
@@ -239,18 +257,7 @@ namespace Plonk
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             BackColor = HistoryForm.Bg;
             Cursor = Cursors.Hand;
-            if (item.Kind == "image" && item.Path != null && File.Exists(item.Path))
-            {
-                try
-                {
-                    using (Image img = Image.FromFile(item.Path))
-                    {
-                        float k = Math.Min(1f, Math.Min(MaxImg / img.Width, MaxImg / img.Height) * 2);
-                        thumb = new Bitmap(img, Math.Max(1, (int)(img.Width * k)), Math.Max(1, (int)(img.Height * k)));
-                    }
-                }
-                catch (Exception) { thumb = null; }
-            }
+            if (item.Kind == "image" && item.Path != null) thumb = Thumb(item.Path);
             t.Interval = 1400;
             t.Tick += delegate { t.Stop(); Invalidate(); };
 
@@ -381,9 +388,31 @@ namespace Plonk
             }
         }
 
+        // Decoded once per file and shared, so a new arrival does not re-read 100 PNGs on the UI thread.
+        private static readonly Dictionary<string, Image> cache = new Dictionary<string, Image>(StringComparer.OrdinalIgnoreCase);
+
+        private static Image Thumb(string path)
+        {
+            Image hit;
+            if (cache.TryGetValue(path, out hit)) return hit;
+            if (!File.Exists(path)) return null;
+            try
+            {
+                using (Image img = Image.FromFile(path))
+                {
+                    float k = Math.Min(1f, Math.Min(MaxImg / img.Width, MaxImg / img.Height) * 2);
+                    hit = new Bitmap(img, Math.Max(1, (int)(img.Width * k)), Math.Max(1, (int)(img.Height * k)));
+                }
+            }
+            catch (Exception) { return null; }
+            if (cache.Count > 150) cache.Clear(); // bubbles may still paint the old ones; the GC frees them
+            cache[path] = hit;
+            return hit;
+        }
+
         protected override void Dispose(bool disposing)
         {
-            if (disposing) { t.Dispose(); if (thumb != null) thumb.Dispose(); }
+            if (disposing) { t.Dispose(); if (ContextMenuStrip != null) ContextMenuStrip.Dispose(); }
             base.Dispose(disposing);
         }
     }

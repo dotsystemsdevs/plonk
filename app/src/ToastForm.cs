@@ -161,8 +161,11 @@ namespace Plonk
             System.Collections.Specialized.StringCollection sc = new System.Collections.Specialized.StringCollection();
             sc.Add(item.Path);
             d.SetFileDropList(sc);
-            if (thumb != null) d.SetImage(thumb);
-            DoDragDrop(d, DragDropEffects.Copy);
+            Bitmap own = thumb != null ? new Bitmap(thumb) : null;
+            if (own != null) d.SetImage(own);
+            life.Stop();
+            try { DoDragDrop(d, DragDropEffects.Copy); }
+            finally { life.Start(); }
         }
 
         protected override void OnPaint(PaintEventArgs e)
