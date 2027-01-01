@@ -87,6 +87,18 @@ namespace Plonk
             return p;
         }
 
+        // Rounded rectangle with its own radius per corner: top-left, top-right, bottom-right, bottom-left.
+        public static GraphicsPath RoundRect(float x, float y, float w, float h, float tl, float tr, float br, float bl)
+        {
+            GraphicsPath p = new GraphicsPath();
+            p.AddArc(x, y, tl * 2, tl * 2, 180, 90);
+            p.AddArc(x + w - tr * 2, y, tr * 2, tr * 2, 270, 90);
+            p.AddArc(x + w - br * 2, y + h - br * 2, br * 2, br * 2, 0, 90);
+            p.AddArc(x, y + h - bl * 2, bl * 2, bl * 2, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+
         // Matches docs/icon.svg (64 unit grid).
         public static void DrawIcon(Graphics g, float x, float y, float size)
         {
@@ -173,6 +185,8 @@ namespace Plonk
             menu.Items.Add(startItem);
             menu.Items.Add("Quit", null, delegate { Quit(); });
             menu.Opening += delegate { RefreshMenu(); };
+            DarkMenu.Apply(menu);
+            menu.Opening += delegate { DarkMenu.Apply(menu); };
 
             tray = new NotifyIcon();
             tray.Icon = icon;

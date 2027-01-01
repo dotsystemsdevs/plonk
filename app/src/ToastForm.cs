@@ -2,34 +2,33 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Drawing.Text;
 using System.IO;
 using System.Windows.Forms;
 
 namespace Plonk
 {
-    // The card that pops up bottom right when something arrives from the iPhone.
+    // The card that pops up bottom right when something arrives from the iPhone,
+    // shaped like a Windows 11 notification. A thin line along the bottom shows how long
+    // it stays; it pauses while the mouse is on the card.
     public sealed class ToastForm : Form
     {
         private static ToastForm current;
 
-        private static readonly Color Bg = ColorTranslator.FromHtml("#141417");
-        private static readonly Color Line = ColorTranslator.FromHtml("#26262c");
-        private static readonly Color Muted = ColorTranslator.FromHtml("#9a9aa3");
-        private static readonly Color Ink = ColorTranslator.FromHtml("#f3f3f5");
-
-        private const float W = 340, Pad = 16, ThumbH = 180, TextH = 64, BtnH = 38;
+        private const float W = 360, Pad = 16, ThumbH = 190, TextH = 72, BtnH = 36;
+        private const int LifeMs = 12000;
 
         private readonly RecentItem item;
         private readonly Action copy;
         private readonly string title;
         private readonly Image thumb;
         private readonly float s;
-        private readonly Timer life = new Timer();
-        private readonly Timer flash = new Timer();
+        private readonly Timer tick = new Timer();
         private RectangleF mediaRect, copyRect, openRect, closeRect;
         private string hover = "";
-        private bool copied = true;
+        private DateTime copiedAt;
+        private int left = LifeMs;
+        private DateTime last = DateTime.Now;
+        private bool dragging, rounded;
         private Point downAt;
         private bool down;
 
@@ -38,6 +37,7 @@ namespace Plonk
             if (current != null && !current.IsDisposed) current.Close();
             current = new ToastForm(item, title, copy);
             current.Show();
+            Theme.SlideIn(current, current.Sc(28), 0);
         }
 
         private ToastForm(RecentItem item, string title, Action copy)
@@ -45,6 +45,7 @@ namespace Plonk
             this.item = item;
             this.copy = copy;
             this.title = title;
+            copiedAt = DateTime.Now; // it is on the clipboard already when the card appears
             if (item.Kind == "image")
             {
                 try { using (Image img = Image.FromFile(item.Path)) thumb = new Bitmap(img); }
@@ -54,36 +55,49 @@ namespace Plonk
             using (Graphics g = CreateGraphics()) s = g.DpiX / 96f;
 
             float mediaH = thumb != null ? ThumbH : TextH;
-            float y = Pad + 24 + 10;
+            float y = Pad + 20 + 12;
             mediaRect = new RectangleF(Pad, y, W - 2 * Pad, mediaH);
-            y += mediaH + 12 + 20 + 12;
+            y += mediaH + 10 + 18 + 12;
             bool canOpen = item.Kind != "text";
-            float bw = canOpen ? (W - 2 * Pad - 10) / 2 : W - 2 * Pad;
+            float bw = canOpen ? (W - 2 * Pad - 8) / 2 : W - 2 * Pad;
             copyRect = new RectangleF(Pad, y, bw, BtnH);
-            openRect = canOpen ? new RectangleF(Pad + bw + 10, y, bw, BtnH) : RectangleF.Empty;
-            closeRect = new RectangleF(W - Pad - 20, Pad + 2, 20, 20);
-            float h = y + BtnH + Pad;
+            openRect = canOpen ? new RectangleF(Pad + bw + 8, y, bw, BtnH) : RectangleF.Empty;
+            closeRect = new RectangleF(W - Pad - 26, Pad - 4, 28, 28);
+            float h = y + BtnH + Pad + 2;
 
             Text = "plonk";
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             TopMost = true;
             StartPosition = FormStartPosition.Manual;
-            BackColor = Bg;
+            BackColor = Theme.Bg;
             DoubleBuffered = true;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
-            ClientSize = new Size((int)Math.Round(W * s), (int)Math.Round(h * s));
+            ClientSize = new Size(Sc(W), Sc(h));
             Rectangle wa = Screen.PrimaryScreen.WorkingArea;
-            Location = new Point(wa.Right - Width - (int)(12 * s), wa.Bottom - Height - (int)(12 * s));
-            using (GraphicsPath p = Art.RoundRect(0, 0, Width, Height, 14 * s)) Region = new Region(p);
+            Location = new Point(wa.Right - Width - Sc(12), wa.Bottom - Height - Sc(12));
 
-            life.Interval = 12000;
-            life.Tick += delegate { if (!Bounds.Contains(Cursor.Position)) Close(); };
-            life.Start();
-            flash.Interval = 1500;
-            flash.Tick += delegate { flash.Stop(); copied = false; Invalidate(); };
-            flash.Start();
-            FormClosed += delegate { life.Dispose(); flash.Dispose(); if (thumb != null) thumb.Dispose(); if (current == this) current = null; };
+            tick.Interval = 40;
+            tick.Tick += delegate
+            {
+                DateTime now = DateTime.Now;
+                int dt = (int)(now - last).TotalMilliseconds;
+                last = now;
+                if (!dragging && !Bounds.Contains(Cursor.Position)) left -= dt;
+                if (left <= 0) { Close(); return; }
+                Invalidate();
+            };
+            tick.Start();
+            FormClosed += delegate { tick.Dispose(); if (thumb != null) thumb.Dispose(); if (current == this) current = null; };
+        }
+
+        private int Sc(float v) { return (int)Math.Round(v * s); }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            rounded = Theme.Round(Handle, false);
+            if (!rounded) using (GraphicsPath p = Art.RoundRect(0, 0, Width, Height, 8 * s)) Region = new Region(p);
         }
 
         protected override bool ShowWithoutActivation { get { return true; } }
@@ -143,7 +157,7 @@ namespace Plonk
             else if (h == "copy")
             {
                 try { copy(); } catch (Exception) { }
-                copied = true; flash.Stop(); flash.Start(); Invalidate();
+                copiedAt = DateTime.Now; Invalidate();
             }
             else if (h == "open" || h == "media") Open();
         }
@@ -163,95 +177,101 @@ namespace Plonk
             d.SetFileDropList(sc);
             Bitmap own = thumb != null ? new Bitmap(thumb) : null;
             if (own != null) d.SetImage(own);
-            life.Stop();
+            dragging = true;
             try { DoDragDrop(d, DragDropEffects.Copy); }
-            finally { life.Start(); }
+            finally { dragging = false; last = DateTime.Now; }
         }
 
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
-            g.Clear(Bg);
-            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.Clear(Theme.Bg);
+            Theme.Prepare(g);
             g.ScaleTransform(s, s);
+            float w = Width / s, h = Height / s;
 
-            using (Pen border = new Pen(Line, 1))
-            using (GraphicsPath p = Art.RoundRect(0.5f, 0.5f, Width / s - 1, Height / s - 1, 14))
-                g.DrawPath(border, p);
+            if (!rounded)
+                using (Pen border = new Pen(Theme.Line, 1))
+                using (GraphicsPath p = Art.RoundRect(0.5f, 0.5f, w - 1, h - 1, 8))
+                    g.DrawPath(border, p);
 
-            Art.DrawIcon(g, Pad, Pad, 24);
-
-            using (Font tf = new Font("Segoe UI Semibold", 15, FontStyle.Regular, GraphicsUnit.Pixel))
-            using (Font sub = new Font("Segoe UI", 13, FontStyle.Regular, GraphicsUnit.Pixel))
-            using (Font btn = new Font("Segoe UI Semibold", 14, FontStyle.Regular, GraphicsUnit.Pixel))
-            using (Brush ink = new SolidBrush(Ink))
-            using (Brush muted = new SolidBrush(Muted))
-            using (StringFormat center = new StringFormat())
+            // Header: app mark, what arrived, when, close.
+            Art.DrawIcon(g, Pad, Pad, 20);
+            using (Font tf = Theme.Semi(13.5f))
+            using (Font sf = Theme.Text(12))
+            using (Brush ink = new SolidBrush(Theme.Ink))
+            using (Brush faint = new SolidBrush(Theme.Faint))
             {
-                center.Alignment = StringAlignment.Center;
-                center.LineAlignment = StringAlignment.Center;
-
-                g.DrawString(title, tf, ink, new PointF(Pad + 34, Pad + 2));
-
-                // close
-                using (Pen x = new Pen(hover == "close" ? Ink : Muted, 1.6f))
-                {
-                    float cx = closeRect.X + 5, cy = closeRect.Y + 5;
-                    g.DrawLine(x, cx, cy, cx + 10, cy + 10);
-                    g.DrawLine(x, cx + 10, cy, cx, cy + 10);
-                }
-
-                // media
-                using (GraphicsPath mp = Art.RoundRect(mediaRect.X, mediaRect.Y, mediaRect.Width, mediaRect.Height, 10))
-                {
-                    using (Brush well = new SolidBrush(ColorTranslator.FromHtml("#0b0b0d"))) g.FillPath(well, mp);
-                    if (thumb != null)
-                    {
-                        float k = Math.Min(mediaRect.Width / thumb.Width, mediaRect.Height / thumb.Height);
-                        float tw = thumb.Width * k, th = thumb.Height * k;
-                        RectangleF r = new RectangleF(mediaRect.X + (mediaRect.Width - tw) / 2, mediaRect.Y + (mediaRect.Height - th) / 2, tw, th);
-                        GraphicsState st = g.Save();
-                        g.SetClip(mp);
-                        g.DrawImage(thumb, r);
-                        g.Restore(st);
-                    }
-                    else
-                    {
-                        string t = item.Kind == "text" ? (item.Text ?? "") : (item.Label ?? "");
-                        if (t.Length > 160) t = t.Substring(0, 160) + "...";
-                        using (StringFormat lf = new StringFormat())
-                        {
-                            lf.Trimming = StringTrimming.EllipsisWord;
-                            g.DrawString(t, sub, ink, new RectangleF(mediaRect.X + 12, mediaRect.Y + 10, mediaRect.Width - 24, mediaRect.Height - 20), lf);
-                        }
-                    }
-                    if (hover == "media") using (Pen hp = new Pen(ColorTranslator.FromHtml("#4c8dff"), 1.5f)) g.DrawPath(hp, mp);
-                }
-
-                float ly = mediaRect.Bottom + 12;
-                string hint = item.Kind == "text" ? "Copied. Press Ctrl+V to paste." : "Copied. Press Ctrl+V, or drag it into any app.";
-                g.DrawString(hint, sub, muted, new PointF(Pad, ly));
-
-                // Copy (primary)
-                using (GraphicsPath bp = Art.RoundRect(copyRect.X, copyRect.Y, copyRect.Width, copyRect.Height, 10))
-                using (Brush fill = new SolidBrush(hover == "copy" ? ColorTranslator.FromHtml("#e6e6ea") : Color.White))
-                    g.FillPath(fill, bp);
-                using (Brush dark = new SolidBrush(ColorTranslator.FromHtml("#0b0b0d")))
-                    g.DrawString(copied ? "Copied" : "Copy", btn, dark, copyRect, center);
-
-                // Open (secondary)
-                if (!openRect.IsEmpty)
-                {
-                    using (GraphicsPath op = Art.RoundRect(openRect.X, openRect.Y, openRect.Width, openRect.Height, 10))
-                    {
-                        if (hover == "open") using (Brush hb = new SolidBrush(Line)) g.FillPath(hb, op);
-                        using (Pen ob = new Pen(Line, 1)) g.DrawPath(ob, op);
-                    }
-                    g.DrawString("Open", btn, ink, openRect, center);
-                }
+                g.DrawString(title, tf, ink, Pad + 28, Pad + 0.5f);
+                float tw = g.MeasureString(title, tf).Width;
+                g.DrawString("now", sf, faint, Pad + 28 + tw + 2, Pad + 2);
             }
+            if (hover == "close")
+                using (GraphicsPath cp = Art.RoundRect(closeRect.X, closeRect.Y, closeRect.Width, closeRect.Height, 5))
+                using (Brush hb = new SolidBrush(Theme.SurfaceHover)) g.FillPath(hb, cp);
+            using (Font ic = Theme.Icons(11))
+                Theme.Centered(g, Theme.IcClose, ic, hover == "close" ? Theme.Ink : Theme.Muted, closeRect);
+
+            // What arrived.
+            using (GraphicsPath mp = Art.RoundRect(mediaRect.X, mediaRect.Y, mediaRect.Width, mediaRect.Height, 8))
+            {
+                using (Brush well = new SolidBrush(Theme.Well)) g.FillPath(well, mp);
+                if (thumb != null)
+                {
+                    float k = Math.Min(mediaRect.Width / thumb.Width, mediaRect.Height / thumb.Height);
+                    float tw = thumb.Width * k, th = thumb.Height * k;
+                    RectangleF r = new RectangleF(mediaRect.X + (mediaRect.Width - tw) / 2, mediaRect.Y + (mediaRect.Height - th) / 2, tw, th);
+                    GraphicsState st = g.Save();
+                    g.SetClip(mp);
+                    g.DrawImage(thumb, r);
+                    g.Restore(st);
+                }
+                else
+                {
+                    string t = item.Kind == "text" ? (item.Text ?? "") : (item.Label ?? "");
+                    if (t.Length > 160) t = t.Substring(0, 160) + "...";
+                    using (Font bf = Theme.Text(14))
+                    using (Brush ink = new SolidBrush(Theme.Ink))
+                    using (StringFormat lf = new StringFormat())
+                    {
+                        lf.Trimming = StringTrimming.EllipsisWord;
+                        g.DrawString(t, bf, ink, new RectangleF(mediaRect.X + 12, mediaRect.Y + 10, mediaRect.Width - 24, mediaRect.Height - 18), lf);
+                    }
+                }
+                using (Pen edge = new Pen(hover == "media" ? Theme.Accent : Theme.Line, hover == "media" ? 2f : 1f)) g.DrawPath(edge, mp);
+            }
+
+            // Status line.
+            bool fresh = (DateTime.Now - copiedAt).TotalMilliseconds < 1600;
+            float ly = mediaRect.Bottom + 10;
+            string hint = item.Kind == "text" ? "On your clipboard. Ctrl+V to paste." : "On your clipboard. Ctrl+V, or drag it into any app.";
+            using (Font ic = Theme.Icons(11))
+            using (Font sf = Theme.Text(12.5f))
+            using (Brush ok = new SolidBrush(fresh ? Theme.Ink : Theme.Muted))
+            using (Brush muted = new SolidBrush(Theme.Muted))
+            {
+                g.DrawString(Theme.IcCheck, ic, ok, Pad, ly + 3);
+                g.DrawString(hint, sf, muted, Pad + 17, ly);
+            }
+
+            // Buttons: Copy is the one thing you came for, Open is there if you want it.
+            Button(g, copyRect, fresh ? "Copied" : "Copy", true, hover == "copy");
+            if (!openRect.IsEmpty) Button(g, openRect, "Open", false, hover == "open");
+
+            // Time left, as a thin accent line that shrinks from the right.
+            float frac = Math.Max(0, Math.Min(1, left / (float)LifeMs));
+            using (Brush lb = new SolidBrush(Color.FromArgb(150, Theme.Accent)))
+                g.FillRectangle(lb, 0, h - 2, w * frac, 2);
+        }
+
+        private static void Button(Graphics g, RectangleF r, string text, bool primary, bool hot)
+        {
+            Color fill = primary ? (hot ? Theme.AccentHover : Theme.Accent) : (hot ? Theme.SurfaceHover : Theme.Surface);
+            using (GraphicsPath p = Art.RoundRect(r.X, r.Y, r.Width, r.Height, 6))
+            using (Brush b = new SolidBrush(fill))
+                g.FillPath(b, p);
+            using (Font f = Theme.Semi(13.5f))
+                Theme.Centered(g, text, f, primary ? Color.White : Theme.Ink, r);
         }
 
         protected override void OnKeyDown(KeyEventArgs e)

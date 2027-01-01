@@ -4,6 +4,12 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Changed
+- New look on the PC, in line with Windows 11: Segoe UI Variable and the system icons, smooth corners drawn by Windows, dark menus, and the plonk blue as the only accent.
+- History: icon buttons for Pair, Clear and Close, Today and Yesterday between the days, chat bubbles with a tail corner, and a short slide-in when it opens.
+- The arrival card looks like a Windows notification, slides in from the right, and a thin line along the bottom shows how long it stays (it waits while the mouse is on it).
+- Pairing window: title bar in the window colour, blue Done button, clearer line under the title.
+
 ## [0.1.3] - 2027-01-01
 
 ### Added

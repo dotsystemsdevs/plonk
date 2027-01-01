@@ -78,13 +78,10 @@ namespace Plonk
     {
         private static HistoryForm current;
 
-        internal static readonly Color Bg = ColorTranslator.FromHtml("#0b0b0d");
-        internal static readonly Color Muted = ColorTranslator.FromHtml("#9a9aa3");
-        internal static readonly Color Ink = ColorTranslator.FromHtml("#f3f3f5");
-        internal static readonly Color Line = ColorTranslator.FromHtml("#26262c");
+        internal static Color Bg { get { return Theme.Bg; } }
 
         private readonly Panel list;
-        private readonly Label empty;
+        private readonly EmptyState empty;
         private readonly Action<RecentItem> copy;
         private readonly float s;
         private readonly Action changed;
@@ -101,8 +98,10 @@ namespace Plonk
             if (current != null && !current.IsDisposed) { current.Close(); return; }
             if ((DateTime.Now - closedAt).TotalMilliseconds < 400) return; // this click is what closed it
             current = new HistoryForm(icon, copy, pair);
+            bool slide = !current.pinned;
             current.Show();
             current.Activate();
+            if (slide) Theme.SlideIn(current, 0, current.S(14));
         }
 
         private HistoryForm(Icon icon, Action<RecentItem> copy, Action pair)
@@ -112,16 +111,14 @@ namespace Plonk
 
             Text = "plonk";
             Icon = icon;
-            BackColor = Bg;
-            ForeColor = Ink;
+            BackColor = Theme.Bg;
+            ForeColor = Theme.Ink;
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             TopMost = true;
             KeyPreview = true;
-            BackColor = Line;            // 1 px frame around the panels
-            Padding = new Padding(1);
             StartPosition = FormStartPosition.Manual;
-            ClientSize = new Size(S(400), S(600));
+            ClientSize = new Size(S(380), S(580));
             Rectangle wa = Screen.PrimaryScreen.WorkingArea;
             Location = new Point(wa.Right - Width - S(12), wa.Bottom - Height - S(12));
             try
@@ -132,47 +129,56 @@ namespace Plonk
                     if (sc.WorkingArea.Contains(new Point(saved.X + S(40), saved.Y + S(20)))) { Location = saved; pinned = true; break; }
             }
             catch (Exception) { }
-            Font = new Font("Segoe UI", 10f);
+            Font = Theme.Text(14);
             Deactivate += delegate { if (!dialogOpen && !pinned) Close(); };
             KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Escape) Close(); };
             HandleCreated += delegate
             {
-                int round = 2; // Windows 11 rounded corners; ignored on Windows 10
-                try { Native.DwmSetWindowAttribute(Handle, 33, ref round, 4); } catch (Exception) { }
+                if (!Theme.Round(Handle, false))
+                {
+                    BackColor = Theme.Line;      // Windows 10: 1 px frame around the panels instead
+                    Padding = new Padding(1);
+                }
             };
 
             Panel head = new Panel();
             head.Dock = DockStyle.Top;
-            head.Height = S(64);
-            head.BackColor = Bg;
+            head.Height = S(56);
+            head.BackColor = Theme.Bg;
             head.Paint += delegate(object o, PaintEventArgs e)
             {
                 Graphics g = e.Graphics;
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+                Theme.Prepare(g);
                 g.ScaleTransform(s, s);
-                Art.DrawIcon(g, 18, 18, 28);
-                using (Font tf = new Font("Segoe UI Semibold", 17, FontStyle.Regular, GraphicsUnit.Pixel))
-                using (Font sf = new Font("Segoe UI", 12.5f, FontStyle.Regular, GraphicsUnit.Pixel))
-                using (Brush ink = new SolidBrush(Ink))
-                using (Brush muted = new SolidBrush(Muted))
-                {
-                    g.DrawString("plonk", tf, ink, 56, 14);
-                    g.DrawString("iPhone left, this PC right", sf, muted, 57, 35);
-                }
-                using (Pen p = new Pen(Line)) g.DrawLine(p, 0, head.Height / s - 1, head.Width / s, head.Height / s - 1);
+                Art.DrawIcon(g, 16, 16, 24);
+                using (Font tf = Theme.Semi(15))
+                using (Brush ink = new SolidBrush(Theme.Ink))
+                    g.DrawString("plonk", tf, ink, 48, 17);
             };
 
-            Button pairBtn = Flat("Pair iPhone");
-            pairBtn.Size = new Size(S(102), S(32));
-            Button closeBtn = Flat("\u2715");
-            closeBtn.Size = new Size(S(32), S(32));
+            IconButton closeBtn = new IconButton(Theme.IcClose, "Close (Esc)", s);
+            IconButton clearBtn = new IconButton(Theme.IcDelete, "Clear history", s);
+            IconButton pairBtn = new IconButton(Theme.IcQr, "Pair an iPhone", s);
             closeBtn.Click += delegate { Close(); };
+            pairBtn.Click += delegate { if (pair != null) pair(); };
+            clearBtn.Click += delegate
+            {
+                dialogOpen = true;
+                DialogResult r = MessageBox.Show(this, "Clear the history?\n\nYes: also delete the received files in Downloads\\plonk.\nNo: keep the files.", "plonk", MessageBoxButtons.YesNoCancel);
+                if (r == DialogResult.Yes) History.Clear(true);
+                else if (r == DialogResult.No) History.Clear(false);
+                dialogOpen = false;
+                Activate();
+            };
             head.Controls.Add(closeBtn);
+            head.Controls.Add(clearBtn);
+            head.Controls.Add(pairBtn);
             head.Resize += delegate
             {
-                closeBtn.Location = new Point(head.Width - closeBtn.Width - S(12), S(16));
-                pairBtn.Location = new Point(closeBtn.Left - pairBtn.Width - S(8), S(16));
+                int y = (head.Height - closeBtn.Height) / 2;
+                closeBtn.Location = new Point(head.Width - closeBtn.Width - S(10), y);
+                clearBtn.Location = new Point(closeBtn.Left - clearBtn.Width - S(2), y);
+                pairBtn.Location = new Point(clearBtn.Left - pairBtn.Width - S(2), y);
             };
             // Drag the header to move it, like any window. Once moved it stays open and remembers the spot.
             head.MouseDown += delegate(object o, MouseEventArgs e)
@@ -183,52 +189,18 @@ namespace Plonk
                 pinned = true;
                 try { File.WriteAllText(PosFile, Location.X + "," + Location.Y); } catch (Exception) { }
             };
-            pairBtn.Click += delegate { if (pair != null) pair(); };
-            head.Controls.Add(pairBtn);
-
-            Panel foot = new Panel();
-            foot.Dock = DockStyle.Bottom;
-            foot.Height = S(44);
-            foot.BackColor = Bg;
-            Label tip = new Label();
-            tip.Text = "Click to copy. Double-click to open.";
-            tip.ForeColor = Muted;
-            tip.AutoSize = false;
-            tip.Dock = DockStyle.Fill;
-            tip.TextAlign = ContentAlignment.MiddleLeft;
-            tip.Padding = new Padding(S(16), 0, 0, 0);
-            foot.Controls.Add(tip);
-            Button clear = Flat("Clear");
-            clear.Dock = DockStyle.Right;
-            clear.Width = S(72);
-            clear.Click += delegate
-            {
-                dialogOpen = true;
-                DialogResult r = MessageBox.Show(this, "Clear the history?\n\nYes: also delete the received files in Downloads\\plonk.\nNo: keep the files.", "plonk", MessageBoxButtons.YesNoCancel);
-                if (r == DialogResult.Yes) History.Clear(true);
-                else if (r == DialogResult.No) History.Clear(false);
-                dialogOpen = false;
-                Activate();
-            };
-            foot.Controls.Add(clear);
 
             list = new Panel();
             list.Dock = DockStyle.Fill;
             list.AutoScroll = true;
-            list.BackColor = Bg;
+            list.BackColor = Theme.Bg;
             list.Resize += delegate { Layout2(); };
 
-            empty = new Label();
-            empty.Text = "Nothing yet.\r\n\r\nTake a screenshot on the iPhone.\r\nIt shows up here and on your clipboard.";
-            empty.ForeColor = Muted;
-            empty.TextAlign = ContentAlignment.MiddleCenter;
+            empty = new EmptyState(s);
             empty.Dock = DockStyle.Fill;
-            empty.BackColor = Bg;
-            empty.Font = new Font("Segoe UI", 11f);
 
             Controls.Add(list);
             Controls.Add(empty);
-            Controls.Add(foot);
             Controls.Add(head);
 
             changed = delegate { if (!IsDisposed) BeginInvoke((MethodInvoker)delegate { Rebuild(); }); };
@@ -239,19 +211,6 @@ namespace Plonk
 
         private int S(float v) { return (int)Math.Round(v * s); }
 
-        private Button Flat(string text)
-        {
-            Button b = new Button();
-            b.Text = text;
-            b.FlatStyle = FlatStyle.Flat;
-            b.FlatAppearance.BorderColor = Line;
-            b.FlatAppearance.MouseOverBackColor = Line;
-            b.ForeColor = Ink;
-            b.BackColor = Bg;
-            b.Cursor = Cursors.Hand;
-            return b;
-        }
-
         private void Rebuild()
         {
             list.SuspendLayout();
@@ -259,7 +218,13 @@ namespace Plonk
             list.Controls.CopyTo(old, 0);
             list.Controls.Clear();
             foreach (Control c in old) c.Dispose();
-            foreach (RecentItem it in History.Items) list.Controls.Add(new Bubble(it, s, copy));
+            DateTime day = DateTime.MinValue;
+            foreach (RecentItem it in History.Items)
+            {
+                DateTime d = new DateTime(it.At).Date;
+                if (d != day) { list.Controls.Add(new DayLabel(d, s)); day = d; }
+                list.Controls.Add(new Bubble(it, s, copy));
+            }
             empty.Visible = History.Items.Count == 0;
             list.Visible = History.Items.Count > 0;
             list.ResumeLayout();
@@ -269,19 +234,81 @@ namespace Plonk
 
         private void Layout2()
         {
-            int y = S(12) + list.AutoScrollPosition.Y;
+            int y = S(4) + list.AutoScrollPosition.Y;
             int w = list.ClientSize.Width;
             foreach (Control c in list.Controls)
             {
-                Bubble b = (Bubble)c;
-                b.Fit(w);
-                b.Location = new Point(0, y);
-                y += b.Height + S(6);
+                ((IFits)c).Fit(w);
+                c.Location = new Point(0, y);
+                y += c.Height;
             }
         }
     }
 
-    internal sealed class Bubble : Control
+    internal interface IFits { void Fit(int width); }
+
+    // "Today", "Yesterday", "Mon 30 Dec" between the days, like a chat.
+    internal sealed class DayLabel : Control, IFits
+    {
+        private readonly string text;
+        private readonly float s;
+
+        public DayLabel(DateTime day, float s)
+        {
+            this.s = s;
+            DateTime today = DateTime.Today;
+            text = day == today ? "Today" : day == today.AddDays(-1) ? "Yesterday"
+                : day.Year == today.Year ? day.ToString("ddd d MMM") : day.ToString("d MMM yyyy");
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
+            BackColor = Theme.Bg;
+        }
+
+        public void Fit(int width) { Size = new Size(width, (int)Math.Round(36 * s)); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.Clear(Theme.Bg);
+            Theme.Prepare(g);
+            g.ScaleTransform(s, s);
+            using (Font f = Theme.Semi(11.5f))
+                Theme.Centered(g, text, f, Theme.Faint, new RectangleF(0, 8, Width / s, 20));
+        }
+    }
+
+    internal sealed class EmptyState : Control
+    {
+        private readonly float s;
+
+        public EmptyState(float s)
+        {
+            this.s = s;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            BackColor = Theme.Bg;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.Clear(Theme.Bg);
+            Theme.Prepare(g);
+            g.ScaleTransform(s, s);
+            float w = Width / s, cy = Height / s / 2 - 50;
+            using (Font ic = Theme.Icons(34)) Theme.Centered(g, Theme.IcPhone, ic, Theme.Faint, new RectangleF(0, cy, w, 44));
+            using (Font tf = Theme.Semi(16)) Theme.Centered(g, "Nothing here yet", tf, Theme.Ink, new RectangleF(0, cy + 56, w, 24));
+            using (Font sf = Theme.Text(13))
+            using (Brush mb = new SolidBrush(Theme.Muted))
+            using (StringFormat c = new StringFormat())
+            {
+                c.Alignment = StringAlignment.Center;
+                g.DrawString("Take a screenshot on your iPhone.\nIt lands here and on your clipboard.", sf, mb, new RectangleF(30, cy + 86, w - 60, 44), c);
+                using (Brush fb = new SolidBrush(Theme.Faint))
+                    g.DrawString("Click an item to copy it, double-click to open.", sf, fb, new RectangleF(30, cy + 140, w - 60, 40), c);
+            }
+        }
+    }
+
+    internal sealed class Bubble : Control, IFits
     {
         private readonly RecentItem item;
         private readonly float s;
@@ -291,21 +318,22 @@ namespace Plonk
         private bool hover;
         private DateTime copiedAt = DateTime.MinValue;
         private readonly Timer t = new Timer();
+        private readonly ToolTip tip = new ToolTip();
 
-        private const float MaxW = 270, MaxImg = 220, Side = 16, PadIn = 12;
+        private const float MaxW = 264, MaxImg = 210, Side = 14, PadX = 13, PadY = 9, R = 16, Tail = 5;
 
         public Bubble(RecentItem item, float s, Action<RecentItem> copy)
         {
             this.item = item;
             this.s = s;
             this.copy = copy;
-            DoubleBuffered = true;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-            BackColor = HistoryForm.Bg;
+            BackColor = Theme.Bg;
             Cursor = Cursors.Hand;
             if (item.Kind == "image" && item.Path != null) thumb = Thumb(item.Path);
             t.Interval = 1400;
             t.Tick += delegate { t.Stop(); Invalidate(); };
+            tip.SetToolTip(this, item.Path != null ? "Click to copy, double-click to open" : "Click to copy");
 
             ContextMenuStrip m = new ContextMenuStrip();
             m.Items.Add("Copy", null, delegate { DoCopy(); });
@@ -317,16 +345,18 @@ namespace Plonk
                     try { Process.Start("explorer.exe", "/select,\"" + item.Path + "\""); } catch (Exception) { }
                 });
             }
+            DarkMenu.Apply(m);
             ContextMenuStrip = m;
         }
 
         private string Body()
         {
-            if (item.Kind == "text") return item.Text ?? "";
-            return item.Label ?? "";
+            string b = item.Kind == "text" ? (item.Text ?? "") : (item.Label ?? "");
+            if (b.Length > 600) b = b.Substring(0, 600) + "...";
+            return b;
         }
 
-        private Font BodyFont() { return new Font("Segoe UI", 14, FontStyle.Regular, GraphicsUnit.Pixel); }
+        private float TextLeft { get { return item.Kind == "file" ? 24 : 0; } }
 
         public void Fit(int width)
         {
@@ -340,20 +370,19 @@ namespace Plonk
             else
             {
                 using (Graphics g = CreateGraphics())
-                using (Font f = BodyFont())
+                using (Font f = Theme.Text(14))
                 {
-                    string b = Body();
-                    if (b.Length > 600) b = b.Substring(0, 600) + "...";
-                    SizeF m = g.MeasureString(b.Length == 0 ? " " : b, f, (int)(MaxW - 2 * PadIn));
-                    content = m;
-                    content = new SizeF(Math.Min(MaxW - 2 * PadIn, content.Width + 2), content.Height);
+                    g.PageUnit = GraphicsUnit.Pixel;
+                    float max = MaxW - 2 * PadX - TextLeft;
+                    SizeF m = g.MeasureString(Body().Length == 0 ? " " : Body(), f, (int)max);
+                    content = new SizeF(Math.Min(max, m.Width + 2) + TextLeft, m.Height);
                 }
             }
-            float pad = thumb != null ? 4 : PadIn;
-            float bw = content.Width + 2 * pad, bh = content.Height + 2 * (thumb != null ? 4 : 9);
+            float bw = thumb != null ? content.Width : content.Width + 2 * PadX;
+            float bh = thumb != null ? content.Height : content.Height + 2 * PadY;
             float x = item.Out ? w - Side - bw : Side;
-            box = new RectangleF(x, 0, bw, bh);
-            Size = new Size(width, (int)Math.Ceiling((bh + 22) * s));
+            box = new RectangleF(x, 4, bw, bh);
+            Size = new Size(width, (int)Math.Ceiling((bh + 4 + 24) * s));
             Invalidate();
         }
 
@@ -385,52 +414,59 @@ namespace Plonk
             try { if (File.Exists(item.Path)) Process.Start(item.Path); } catch (Exception) { }
         }
 
+        private GraphicsPath Shape(RectangleF r)
+        {
+            // The corner nearest the sender stays tight, like a chat bubble's tail.
+            return item.Out ? Art.RoundRect(r.X, r.Y, r.Width, r.Height, R, R, Tail, R)
+                            : Art.RoundRect(r.X, r.Y, r.Width, r.Height, R, R, R, Tail);
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
-            g.Clear(HistoryForm.Bg);
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+            g.Clear(Theme.Bg);
+            Theme.Prepare(g);
             g.ScaleTransform(s, s);
 
-            Color fill = item.Out ? ColorTranslator.FromHtml("#2f6fe6") : ColorTranslator.FromHtml("#1c1c21");
-            if (hover) fill = item.Out ? ColorTranslator.FromHtml("#3b7bf0") : ColorTranslator.FromHtml("#25252b");
-            using (GraphicsPath p = Art.RoundRect(box.X, box.Y, box.Width, box.Height, 14))
+            using (GraphicsPath p = Shape(box))
             {
-                using (Brush b = new SolidBrush(fill)) g.FillPath(b, p);
                 if (thumb != null)
                 {
-                    RectangleF r = RectangleF.Inflate(box, -4, -4);
-                    using (GraphicsPath ip = Art.RoundRect(r.X, r.Y, r.Width, r.Height, 11))
-                    {
-                        GraphicsState st = g.Save();
-                        g.SetClip(ip);
-                        g.DrawImage(thumb, r);
-                        g.Restore(st);
-                    }
+                    GraphicsState st = g.Save();
+                    g.SetClip(p);
+                    g.DrawImage(thumb, box);
+                    if (hover) using (Brush dim = new SolidBrush(Color.FromArgb(46, 0, 0, 0))) g.FillRectangle(dim, box);
+                    g.Restore(st);
+                    using (Pen edge = new Pen(hover ? Theme.Accent : Theme.Line, hover ? 2f : 1f)) g.DrawPath(edge, p);
                 }
                 else
                 {
-                    string body = Body();
-                    if (body.Length > 600) body = body.Substring(0, 600) + "...";
-                    if (item.Kind == "file") body = "File: " + body;
-                    using (Font f = BodyFont())
-                    using (Brush ink = new SolidBrush(HistoryForm.Ink))
-                        g.DrawString(body, f, ink, new RectangleF(box.X + PadIn, box.Y + 9, box.Width - 2 * PadIn + 4, box.Height - 14));
+                    Color fill = item.Out ? (hover ? Theme.AccentHover : Theme.Accent) : (hover ? Theme.SurfaceHover : Theme.Surface);
+                    using (Brush b = new SolidBrush(fill)) g.FillPath(b, p);
+                    if (item.Kind == "file")
+                        using (Font ic = Theme.Icons(15))
+                        using (Brush ib = new SolidBrush(Theme.Ink))
+                            g.DrawString(Theme.IcFile, ic, ib, box.X + PadX - 2, box.Y + PadY + 2);
+                    using (Font f = Theme.Text(14))
+                    using (Brush ink = new SolidBrush(Color.White))
+                        g.DrawString(Body(), f, ink, new RectangleF(box.X + PadX + TextLeft, box.Y + PadY, box.Width - 2 * PadX - TextLeft + 4, box.Height - PadY));
                 }
             }
 
             bool justCopied = (DateTime.Now - copiedAt).TotalMilliseconds < 1400;
-            string when = new DateTime(item.At).ToString(new DateTime(item.At).Date == DateTime.Today ? "HH:mm" : "d MMM HH:mm");
-            string meta = justCopied ? "Copied" : (item.Out ? "To iPhone  " : "From iPhone  ") + when;
-            using (Font mf = new Font("Segoe UI", 11.5f, FontStyle.Regular, GraphicsUnit.Pixel))
-            using (Brush mb = new SolidBrush(justCopied ? Color.White : HistoryForm.Muted))
-            using (StringFormat sf = new StringFormat())
+            string when = new DateTime(item.At).ToString("HH:mm");
+            string meta = justCopied ? "Copied" : (item.Out ? "Sent " : "") + when;
+            using (Font mf = justCopied ? Theme.Semi(11.5f) : Theme.Text(11.5f))
+            using (Font ic = Theme.Icons(10))
+            using (Brush mb = new SolidBrush(justCopied ? Theme.Ink : Theme.Faint))
             {
-                sf.Alignment = item.Out ? StringAlignment.Far : StringAlignment.Near;
-                float mx = item.Out ? box.Right - 300 : box.X + 2;
-                g.DrawString(meta, mf, mb, new RectangleF(mx, box.Bottom + 3, 300, 16), sf);
+                SizeF ms = g.MeasureString(meta, mf);
+                float iconW = justCopied ? 15 : 0;
+                float total = ms.Width + iconW;
+                float mx = item.Out ? box.Right - total + 2 : box.X + 2;
+                float my = box.Bottom + 4;
+                if (justCopied) g.DrawString(Theme.IcCheck, ic, mb, mx, my + 2.5f);
+                g.DrawString(meta, mf, mb, mx + iconW, my);
             }
         }
 
@@ -458,7 +494,7 @@ namespace Plonk
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) { t.Dispose(); if (ContextMenuStrip != null) ContextMenuStrip.Dispose(); }
+            if (disposing) { t.Dispose(); tip.Dispose(); if (ContextMenuStrip != null) ContextMenuStrip.Dispose(); }
             base.Dispose(disposing);
         }
     }

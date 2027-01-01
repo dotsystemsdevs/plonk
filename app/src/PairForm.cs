@@ -15,10 +15,10 @@ namespace Plonk
         private readonly float s;
         private bool hoverDone;
 
-        private static readonly Color Bg = ColorTranslator.FromHtml("#0b0b0d");
-        private static readonly Color Muted = ColorTranslator.FromHtml("#9a9aa3");
-        private static readonly Color Ink = ColorTranslator.FromHtml("#f3f3f5");
-        private static readonly RectangleF DoneRect = new RectangleF(130, 530, 160, 44);
+        private static readonly Color Bg = Theme.Bg;
+        private static readonly Color Muted = Theme.Muted;
+        private static readonly Color Ink = Theme.Ink;
+        private static readonly RectangleF DoneRect = new RectangleF(120, 536, 180, 40);
 
         public static void ShowSingle(Config config, Icon icon)
         {
@@ -58,8 +58,7 @@ namespace Plonk
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
-            int on = 1;
-            Native.DwmSetWindowAttribute(Handle, 20, ref on, 4); // dark title bar
+            Theme.DarkTitle(Handle);
         }
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
@@ -101,30 +100,29 @@ namespace Plonk
         {
             Graphics g = e.Graphics;
             g.Clear(Bg);
-            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
+            Theme.Prepare(g);
             g.ScaleTransform(s, s);
 
             Art.DrawIcon(g, 186, 36, 48);
 
-            using (Font title = new Font("Segoe UI Semibold", 26, FontStyle.Regular, GraphicsUnit.Pixel))
-            using (Font sub = new Font("Segoe UI", 15, FontStyle.Regular, GraphicsUnit.Pixel))
-            using (Font small = new Font("Segoe UI", 13, FontStyle.Regular, GraphicsUnit.Pixel))
-            using (Font hint = new Font("Segoe UI", 12.5f, FontStyle.Regular, GraphicsUnit.Pixel))
-            using (Font btn = new Font("Segoe UI Semibold", 16, FontStyle.Regular, GraphicsUnit.Pixel))
+            using (Font title = Theme.Display(26))
+            using (Font sub = Theme.Text(15))
+            using (Font small = Theme.Text(13))
+            using (Font hint = Theme.Text(12.5f))
+            using (Font btn = Theme.Semi(15))
             using (Brush ink = new SolidBrush(Ink))
             using (Brush muted = new SolidBrush(Muted))
             {
                 Centered(g, "Pair your iPhone", title, ink, 96, 36, 380);
-                Centered(g, "Scan with your iPhone camera", sub, muted, 134, 24, 380);
-                Centered(g, hostText, small, muted, 452, 20, 380);
+                Centered(g, "Open the Camera on your iPhone and point it here", sub, muted, 134, 24, 400);
+                Centered(g, "This PC: " + hostText, small, muted, 456, 20, 380);
                 Centered(g, "If Windows asks, allow plonk on private networks.", hint, muted, 482, 40, 320);
 
                 // Done button
-                using (GraphicsPath p = Art.RoundRect(DoneRect.X, DoneRect.Y, DoneRect.Width, DoneRect.Height, 12))
-                using (Brush fill = new SolidBrush(hoverDone ? ColorTranslator.FromHtml("#e6e6ea") : Color.White))
+                using (GraphicsPath p = Art.RoundRect(DoneRect.X, DoneRect.Y, DoneRect.Width, DoneRect.Height, 6))
+                using (Brush fill = new SolidBrush(hoverDone ? Theme.AccentHover : Theme.Accent))
                     g.FillPath(fill, p);
-                using (Brush dark = new SolidBrush(Bg))
+                using (Brush dark = new SolidBrush(Color.White))
                 using (StringFormat sf = new StringFormat())
                 {
                     sf.Alignment = StringAlignment.Center;
@@ -135,7 +133,7 @@ namespace Plonk
 
             // White card with rounded corners (smooth), then crisp modules in whole device pixels.
             RectangleF card = new RectangleF(78, 176, 264, 264);
-            using (GraphicsPath p = Art.RoundRect(card.X, card.Y, card.Width, card.Height, 20))
+            using (GraphicsPath p = Art.RoundRect(card.X, card.Y, card.Width, card.Height, 12))
                 g.FillPath(Brushes.White, p);
 
             g.ResetTransform();
