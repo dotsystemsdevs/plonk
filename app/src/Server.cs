@@ -591,47 +591,70 @@ textarea{width:100%;margin-top:22px;background:var(--surface);color:var(--ink);b
 .ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
 .copy{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
 .tip{margin-top:16px;color:var(--muted);font-size:14px}
+.how{margin-top:22px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}.row:last-child{border-bottom:0}
+.ico{font:600 13px -apple-system,'Segoe UI',sans-serif;padding:3px 9px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+.arr{color:var(--accent);font-weight:700}
+.row p{flex-basis:100%;margin-top:6px;font-size:15px}
+.link{display:block;margin:14px auto 0;background:none;border:0;color:var(--accent);font:15px -apple-system,'Segoe UI',sans-serif;text-decoration:underline}
 </style></head><body>
 <div class='top'><div class='logo'><svg viewBox='0 0 64 64' aria-hidden='true'><rect width='64' height='64' rx='15' fill='#2f6fe6'/><g fill='none' stroke='#fff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'><path d='M15 25h30M37 17l8 8-8 8'/><path d='M49 41H19M27 33l-8 8 8 8' opacity='.7'/></g></svg>plonk</div><div class='count' id='n'></div></div>
 <div class='bar'><i id='p'></i></div>
 
 <section class='step'>
 <h1>Connected to {{NAME}}</h1>
-<p class='muted'>One shortcut, about a minute.</p>
-<textarea id='c' readonly>{{CODE}}</textarea>
-<p class='tip'>This is your link to this PC. Keep it private.</p>
+<p class='muted'>plonk moves things between this iPhone and your PC.</p>
+<div class='how'>
+<div class='row'><span class='ico'>iPhone</span><span class='arr'>&rarr;</span><span class='ico'>PC</span><p>Take a screenshot. It is on the PC by itself. Press <b>Ctrl+V</b>.</p></div>
+<div class='row'><span class='ico'>PC</span><span class='arr'>&rarr;</span><span class='ico'>iPhone</span><p>Copy on the PC. Say <b>Hey Siri, plonk</b>. Paste on the iPhone.</p></div>
+</div>
+<p class='tip'>Setup takes 4 short steps, about two minutes. Keep this page open.</p>
 <button class='btn' data-next type='button'>Start</button>
 </section>
 
 <section class='step'>
-<h1>Add plonk</h1>
-<p class='muted'>Two buttons. First copy, then add.</p>
-<button class='btn copy' data-copy type='button'>1. Copy link</button>
-<a class='btn' href='{{SHORTCUT}}'>2. Add plonk</a>
-<ol class='do'><li>Tap <b>Set Up Shortcut</b></li><li>Tap the field and choose <b>Paste</b></li><li>Tap <b>Add Shortcut</b></li></ol>
-<div class='nav'><button class='btn ghost' data-back type='button'>Back</button><button class='btn alt' data-next type='button'>Next</button></div>
+<h1>Copy your link</h1>
+<p class='muted'>This link tells plonk where your PC is. Nothing else to do here.</p>
+<button class='btn' data-copy data-next type='button'>Copy link</button>
+<textarea id='c' readonly>{{CODE}}</textarea>
+<p class='tip'>It is private. Do not share it.</p>
+<div class='nav'><button class='btn ghost' data-back type='button'>Back</button></div>
 </section>
 
 <section class='step'>
-<h1>Make it automatic</h1>
-<p class='muted'>Every screenshot goes to the PC by itself.</p>
+<h1>Add the plonk shortcut</h1>
+<p class='muted'>Tap the button below. Then:</p>
+<ol class='do'><li>Tap <b>Get Shortcut</b></li><li>Tap <b>Set Up Shortcut</b></li><li>Tap the empty field, then <b>Paste</b></li><li>Tap <b>Add Shortcut</b></li><li>Come back to this page</li></ol>
+<a class='btn' href='{{SHORTCUT}}'>Add plonk</a>
+<button class='link' data-copy type='button'>Field empty? Copy the link again</button>
+<div class='nav'><button class='btn ghost' data-back type='button'>Back</button><button class='btn alt' data-next type='button'>Done, next</button></div>
+</section>
+
+<section class='step'>
+<h1>Make screenshots go by themselves</h1>
+<p class='muted'>Tap the button. The Shortcuts app opens. Then:</p>
+<ol class='do'><li>Tap <b>Automation</b></li><li>Tap <b>+</b> at the bottom</li><li>Search <b>Screenshot</b> and tap it</li><li>Search <b>Run Shortcut</b> and tap it</li><li>Tap the blue word <b>Shortcut</b> and choose <b>plonk</b></li><li>Tap <b>&lsaquo;</b> at the top left. Done.</li></ol>
 <a class='btn' href='shortcuts://'>Open Shortcuts</a>
-<ol class='do'><li>Tap <b>Automation</b>, then <b>+</b></li><li>Choose <b>Screenshot</b></li><li>Pick <b>Run Immediately</b>, turn off <b>Notify When Run</b></li><li>Tap <b>Next</b>, choose <b>plonk</b></li></ol>
-<p class='tip'>Needs iOS 27. Older iPhone? Skip this step.</p>
-<div class='nav'><button class='btn ghost' data-back type='button'>Back</button><button class='btn alt' data-next type='button'>Next</button></div>
+<p class='tip'>Needs iOS 27. On an older iPhone, skip this step: say Hey Siri, plonk right after a screenshot instead.</p>
+<div class='nav'><button class='btn ghost' data-back type='button'>Back</button><button class='btn alt' data-next type='button'>Done, next</button></div>
 </section>
 
 <section class='step'>
 <h1>Try it</h1>
-<p class='muted'>The first run asks for permission once.</p>
-<ol class='do'><li>Take a screenshot</li><li>Each question: tap <b>Always Allow</b>, never Allow Once</li><li>Press <b>Ctrl+V</b> on the PC</li></ol>
-<p class='tip'>No automation? Say <b>Hey Siri, plonk</b> right after the screenshot.</p>
+<p class='muted'>One test, then you are done.</p>
+<ol class='do'><li>Take a screenshot: side button + volume up</li><li>If the iPhone asks anything: tap <b>Always Allow</b></li><li>On the PC, press <b>Ctrl+V</b>. Your screenshot is there.</li></ol>
+<p class='tip'>Always Allow, not Allow Once. Otherwise it asks every time.</p>
 <div class='nav'><button class='btn ghost' data-back type='button'>Back</button><button class='btn alt' data-next type='button'>It worked</button></div>
 </section>
 
 <section class='step'>
 <h1>You are set</h1>
-<p class='muted'>To bring what you copied on the PC to the iPhone: say <b>Hey Siri, plonk</b>, or set Settings, Accessibility, Touch, Back Tap, Triple Tap: plonk.</p>
+<div class='how'>
+<div class='row'><span class='ico'>iPhone</span><span class='arr'>&rarr;</span><span class='ico'>PC</span><p>Take a screenshot. Press <b>Ctrl+V</b> on the PC.</p></div>
+<div class='row'><span class='ico'>PC</span><span class='arr'>&rarr;</span><span class='ico'>iPhone</span><p>Copy on the PC. Say <b>Hey Siri, plonk</b>. Paste on the iPhone.</p></div>
+</div>
+<p class='tip'>Rather tap than talk? Settings, Accessibility, Touch, Back Tap, Triple Tap: plonk. Then tap the back of the iPhone three times.</p>
+<p class='tip'>Images land in Pictures\plonk on the PC too.</p>
 <div class='nav'><button class='btn ghost' data-back type='button'>Back</button></div>
 </section>
 
@@ -651,7 +674,7 @@ textarea{width:100%;margin-top:22px;background:var(--surface);color:var(--ink);b
     var t=document.getElementById('c'),old=b.textContent;
     function done(){b.textContent='Copied';setTimeout(function(){b.textContent=old;if(then)then()},then?400:1500)}
     if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.value).then(done,function(){fallback()})}else{fallback()}
-    function fallback(){t.focus();t.select();t.setSelectionRange(0,t.value.length);try{document.execCommand('copy')}catch(e){}t.blur();done()}
+    function fallback(){var x=document.createElement('textarea');x.value=t.value;x.setAttribute('style','position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px');document.body.appendChild(x);x.focus();x.select();x.setSelectionRange(0,x.value.length);try{document.execCommand('copy')}catch(e){}x.blur();document.body.removeChild(x);done()}
   }
   document.addEventListener('click',function(e){
     var b=e.target.closest('button,a');if(!b)return;

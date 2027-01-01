@@ -59,7 +59,7 @@ Requirements: Windows 10 or 11, and an iPhone on iOS 14 or newer. Both on the sa
 
 That is it. Run it with **Hey Siri, plonk**, from the Shortcuts app, or put it on Back Tap (Settings, Accessibility, Touch, **Back Tap**, **Triple Tap**: plonk). The first run asks if the shortcut may connect to your PC. Choose **Always Allow**, not Allow Once.
 
-**Make it automatic (iOS 27):** Shortcuts, Automation, +, **Screenshot**, Run Immediately, turn off Notify When Run, then choose plonk. Every screenshot now lands on the PC by itself.
+**Make it automatic (iOS 27):** Shortcuts, Automation, +, search **Screenshot** and tap it, search **Run Shortcut** and tap it, choose plonk, tap back. Every screenshot now lands on the PC by itself.
 
 The shortcut is [plonk on iCloud](https://www.icloud.com/shortcuts/6be605f5f2384df2a9a14d87daa093b5). It holds no address or token until you paste yours.
 
