@@ -4,6 +4,8 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+## [0.1.3] - 2027-01-01
+
 ### Added
 - plonk warns when Windows Firewall blocks it (a dismissed prompt leaves a silent Block rule) and opens the page to fix it. It reads the firewall through its own API, so it works on any Windows language and only for the network you are on.
 - A card pops up bottom right when something arrives: the screenshot, Copied, a Copy button, Open, and you can drag the image into any app.
@@ -63,7 +65,8 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 - Token on every request, compared in constant time.
 - Recent menu and Start with Windows.
 
-[Unreleased]: https://github.com/dotsystemsdevs/plonk/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/dotsystemsdevs/plonk/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/dotsystemsdevs/plonk/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/dotsystemsdevs/plonk/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/dotsystemsdevs/plonk/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/dotsystemsdevs/plonk/releases/tag/v0.1.0
