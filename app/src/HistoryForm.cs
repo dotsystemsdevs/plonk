@@ -89,14 +89,15 @@ namespace Plonk
         private readonly float s;
         private readonly Action changed;
 
+        private static DateTime closedAt = DateTime.MinValue;
+        private bool dialogOpen;
+
+        // Opens like the Wi-Fi or volume flyout: above the clock, no taskbar button,
+        // gone when you click elsewhere. A second click on the tray icon closes it.
         public static void ShowSingle(Icon icon, Action<RecentItem> copy, Action pair)
         {
-            if (current != null && !current.IsDisposed)
-            {
-                if (current.WindowState == FormWindowState.Minimized) current.WindowState = FormWindowState.Normal;
-                current.Activate();
-                return;
-            }
+            if (current != null && !current.IsDisposed) { current.Close(); return; }
+            if ((DateTime.Now - closedAt).TotalMilliseconds < 400) return; // this click is what closed it
             current = new HistoryForm(icon, copy, pair);
             current.Show();
             current.Activate();
@@ -111,10 +112,24 @@ namespace Plonk
             Icon = icon;
             BackColor = Bg;
             ForeColor = Ink;
-            StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(S(440), S(640));
-            MinimumSize = new Size(S(360), S(400));
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            TopMost = true;
+            KeyPreview = true;
+            BackColor = Line;            // 1 px frame around the panels
+            Padding = new Padding(1);
+            StartPosition = FormStartPosition.Manual;
+            ClientSize = new Size(S(400), S(600));
+            Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+            Location = new Point(wa.Right - Width - S(12), wa.Bottom - Height - S(12));
             Font = new Font("Segoe UI", 10f);
+            Deactivate += delegate { if (!dialogOpen) Close(); };
+            KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Escape) Close(); };
+            HandleCreated += delegate
+            {
+                int round = 2; // Windows 11 rounded corners; ignored on Windows 10
+                try { Native.DwmSetWindowAttribute(Handle, 33, ref round, 4); } catch (Exception) { }
+            };
 
             Panel head = new Panel();
             head.Dock = DockStyle.Top;
@@ -161,9 +176,12 @@ namespace Plonk
             clear.Width = S(72);
             clear.Click += delegate
             {
+                dialogOpen = true;
                 DialogResult r = MessageBox.Show(this, "Clear the history?\n\nYes: also delete the received files in Downloads\\plonk.\nNo: keep the files.", "plonk", MessageBoxButtons.YesNoCancel);
                 if (r == DialogResult.Yes) History.Clear(true);
                 else if (r == DialogResult.No) History.Clear(false);
+                dialogOpen = false;
+                Activate();
             };
             foot.Controls.Add(clear);
 
@@ -178,6 +196,7 @@ namespace Plonk
             empty.ForeColor = Muted;
             empty.TextAlign = ContentAlignment.MiddleCenter;
             empty.Dock = DockStyle.Fill;
+            empty.BackColor = Bg;
             empty.Font = new Font("Segoe UI", 11f);
 
             Controls.Add(list);
@@ -187,7 +206,7 @@ namespace Plonk
 
             changed = delegate { if (!IsDisposed) BeginInvoke((MethodInvoker)delegate { Rebuild(); }); };
             History.Changed += changed;
-            FormClosed += delegate { History.Changed -= changed; current = null; };
+            FormClosed += delegate { History.Changed -= changed; current = null; closedAt = DateTime.Now; };
             Rebuild();
         }
 

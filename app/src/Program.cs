@@ -469,6 +469,8 @@ namespace Plonk
             object sc = t.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { lnk });
             Type st = sc.GetType();
             st.InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, sc, new object[] { target });
+            st.InvokeMember("IconLocation", System.Reflection.BindingFlags.SetProperty, null, sc, new object[] { target + ",0" });
+            st.InvokeMember("WorkingDirectory", System.Reflection.BindingFlags.SetProperty, null, sc, new object[] { Path.GetDirectoryName(target) });
             st.InvokeMember("Description", System.Reflection.BindingFlags.SetProperty, null, sc, new object[] { "plonk: iPhone to PC" });
             st.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, sc, null);
         }

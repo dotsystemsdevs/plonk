@@ -12,6 +12,8 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 - A small request log in `%APPDATA%\plonk\log.txt` (method, path, sizes, status; never the token), kept under 100 KB.
 
 ### Changed
+- The history opens like the Wi-Fi flyout: above the clock, no taskbar button, closes when you click elsewhere or press Esc. Click the tray icon again to close it.
+- The Start menu entry has the plonk icon, so Windows search finds plonk.
 - Everything received lands in one folder, `Downloads\plonk` (screenshots used to go to `Pictures\plonk`). Clearing the history can delete those files too.
 - First run installs plonk to `%LOCALAPPDATA%\Programs\plonk` with a Start menu entry, so the download can go and the firewall rule stays with one path. Run with `--portable` to skip.
 - Start with Windows is on by default, like LocalSend and Phone Link, so screenshots still land after a restart.
