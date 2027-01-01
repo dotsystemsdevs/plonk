@@ -58,7 +58,7 @@ namespace Plonk
     public sealed class PlonkServer
     {
         // The one shared shortcut. It holds no link: Import Question asks for it.
-        public const string SHORTCUT_URL = "https://www.icloud.com/shortcuts/94b6e7254f3a42268e1f73e01c4d29ca";
+        public const string SHORTCUT_URL = "https://www.icloud.com/shortcuts/97533d54a16b43df850cce46fecd74b0";
         private const long MaxBody = 200L * 1024 * 1024;
 
         private readonly Config config;
@@ -123,7 +123,9 @@ namespace Plonk
                     {
                         HttpRequest req = ReadRequest(stream);
                         resp = req == null ? HttpResponse.Json(400, "{\"ok\":false}") : Route(req);
-                        LogLine(req, resp);
+                        string from = "?";
+                        try { from = ((IPEndPoint)client.Client.RemoteEndPoint).Address.ToString(); } catch (Exception) { }
+                        LogLine(req, resp, from);
                     }
                     catch (RequestTooLarge)
                     {
@@ -299,14 +301,14 @@ namespace Plonk
             catch { }
         }
 
-        private static void LogLine(HttpRequest req, HttpResponse resp)
+        private static void LogLine(HttpRequest req, HttpResponse resp, string from)
         {
             try
             {
                 string dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "plonk");
                 string file = System.IO.Path.Combine(dir, "log.txt");
                 if (File.Exists(file) && new FileInfo(file).Length > 100000) File.Delete(file);
-                string line = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " "
+                string line = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + from + " "
                     + (req == null ? "-" : req.Method + " " + req.Path + " in=" + req.Body.Length + " type=" + req.Header("content-type"))
                     + " -> " + resp.Status + " out=" + resp.Body.Length + Environment.NewLine;
                 File.AppendAllText(file, line);
@@ -617,7 +619,7 @@ namespace Plonk
 *{box-sizing:border-box;margin:0}
 body{background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;padding:32px 22px;max-width:480px;margin:0 auto}
 .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;letter-spacing:-.02em}.logo svg{width:30px;height:30px}
-h1{font-size:30px;line-height:1.1;letter-spacing:-.03em;margin:28px 0 8px}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.03em;margin:18px 0 6px}
 .muted{color:var(--muted);font-size:15px}
 textarea{width:100%;margin-top:22px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px;font:13px/1.4 ui-monospace,Consolas,monospace;resize:none;height:96px}
 .btn{display:block;text-align:center;text-decoration:none;border:0;width:100%;margin-top:12px;padding:15px;border-radius:14px;font:600 17px -apple-system,'Segoe UI',system-ui,sans-serif;background:var(--accent);color:#fff}
@@ -640,97 +642,55 @@ textarea{width:100%;margin-top:22px;background:var(--surface);color:var(--ink);b
 .ico{font:600 13px -apple-system,'Segoe UI',sans-serif;padding:3px 9px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
 .arr{color:var(--accent);font-weight:700}
 .row p{flex-basis:100%;margin-top:6px;font-size:15px}
+.steps{list-style:none;padding:0;margin:22px 0 0;counter-reset:n}
+.steps li{counter-increment:n;display:grid;grid-template-columns:32px 1fr;column-gap:12px;align-items:center;padding:0 0 20px}
+.steps li:before{content:counter(n);grid-row:1;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;font:700 16px/32px -apple-system,'Segoe UI',sans-serif;text-align:center}
+.steps li.done:before{background:var(--surface);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.steps h2{grid-row:1;grid-column:2;font-size:19px;letter-spacing:-.01em;margin:0}
+.steps .btn,.steps .tip{grid-column:2}
+.steps .btn{margin-top:10px;padding:13px}
+.steps .tip{margin-top:6px}
 .link{display:block;margin:14px auto 0;background:none;border:0;color:var(--accent);font:15px -apple-system,'Segoe UI',sans-serif;text-decoration:underline}
 </style></head><body>
-<div class='top'><div class='logo'><svg viewBox='0 0 64 64' aria-hidden='true'><rect width='64' height='64' rx='15' fill='#2f6fe6'/><g fill='none' stroke='#fff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'><path d='M15 25h30M37 17l8 8-8 8'/><path d='M49 41H19M27 33l-8 8 8 8' opacity='.7'/></g></svg>plonk</div><div class='count' id='n'></div></div>
-<div class='bar'><i id='p'></i></div>
+<div class='top'><div class='logo'><svg viewBox='0 0 64 64' aria-hidden='true'><rect width='64' height='64' rx='15' fill='#2f6fe6'/><g fill='none' stroke='#fff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'><path d='M15 25h30M37 17l8 8-8 8'/><path d='M49 41H19M27 33l-8 8 8 8' opacity='.7'/></g></svg>plonk</div></div>
 
-<section class='step'>
-<h1>Connected to {{NAME}}</h1>
-<p class='muted'>plonk moves things between this iPhone and your PC.</p>
-<div class='how'>
-<div class='row'><span class='ico'>iPhone</span><span class='arr'>&rarr;</span><span class='ico'>PC</span><p>Take a screenshot. It pops up on the PC by itself, ready to paste.</p></div>
-<div class='row'><span class='ico'>PC</span><span class='arr'>&rarr;</span><span class='ico'>iPhone</span><p>Copy on the PC. Say <b>Hey Siri, plonk</b>. Paste on the iPhone.</p></div>
-</div>
-<p class='tip'>Setup is 4 short steps, about two minutes. Keep this page open.</p>
-<button class='btn' data-next type='button'>Start</button>
-</section>
+<h1>Set up plonk</h1>
+<p class='muted'>Connected to {{NAME}}.</p>
 
-<section class='step'>
-<h1>Copy your link</h1>
-<p class='muted'>This link tells plonk where your PC is. Nothing else to do here.</p>
-<button class='btn' data-copy data-next type='button'>Copy link</button>
-<textarea id='c' readonly>{{CODE}}</textarea>
-<p class='tip'>It is private. Do not share it.</p>
-<div class='nav'><button class='btn ghost' data-back type='button'>Back</button></div>
-</section>
+<ol class='steps'>
+<li id='s1'><h2>Add plonk</h2>
+<a class='btn' data-done='s1' href='{{SHORTCUT}}'>Add plonk</a>
+<p class='tip'>Had plonk before? Delete it in Shortcuts first. Tap <b>Add Shortcut</b>, then come back.</p></li>
 
-<section class='step'>
-<h1>Add the plonk shortcut</h1>
-<p class='muted'>Tap the button below. Then:</p>
-<ol class='do'><li>Tap <b>Get Shortcut</b>, then <b>Set Up Shortcut</b></li><li>Tap the empty field, then <b>Paste</b></li><li>Tap <b>Add Shortcut</b>. Had plonk before? Tap <b>Replace</b>.</li><li>Come back to this page</li></ol>
-<a class='btn' href='{{SHORTCUT}}'>Add plonk</a>
-<button class='link' data-copy type='button'>Field empty? Copy the link again</button>
-<div class='nav'><button class='btn ghost' data-back type='button'>Back</button><button class='btn alt' data-next type='button'>Done, next</button></div>
-</section>
+<li id='s2'><h2>Copy your link</h2>
+<button class='btn' data-copy data-done='s2' type='button'>Copy link</button></li>
 
-<section class='step'>
-<h1>Turn on automatic</h1>
-<p class='muted'>iPhone keeps new shortcuts from starting by themselves until you say so. Tap the button. Then:</p>
-<ol class='do'><li>Tap the arrow next to <b>Screenshot</b></li><li>Turn on <b>Automation</b></li><li>Tap <b>&lsaquo;</b> at the top left and come back here</li></ol>
-<a class='btn' href='shortcuts://open-shortcut?name=plonk'>Open plonk</a>
-<p class='tip'>Needs iOS 27. On an older iPhone, skip this: say Hey Siri, plonk right after a screenshot.</p>
-<div class='nav'><button class='btn ghost' data-back type='button'>Back</button><button class='btn alt' data-next type='button'>Done, next</button></div>
-</section>
+<li id='s3'><h2>Paste and turn on</h2>
+<a class='btn' data-done='s3' href='shortcuts://open-shortcut?name=plonk'>Open plonk</a>
+<p class='tip'>Paste in the <b>Text</b> box. Tap the arrow by <b>Screenshot</b>, turn on <b>Automation</b>.</p></li>
 
-<section class='step'>
-<h1>Try it</h1>
-<p class='muted'>One test, then you are done.</p>
-<ol class='do'><li>Take a screenshot: side button + volume up</li><li>If the iPhone asks anything: tap <b>Always Allow</b></li><li>Look at the PC: your screenshot pops up bottom right</li></ol>
-<p class='tip'>Always Allow, not Allow Once. Otherwise it asks every time.</p>
-<p class='tip'>Nothing on the PC? Go back one step and check that Automation is on.</p>
-<div class='nav'><button class='btn ghost' data-back type='button'>Back</button><button class='btn alt' data-next type='button'>It worked</button></div>
-</section>
-
-<section class='step'>
-<h1>You are set</h1>
-<div class='how'>
-<div class='row'><span class='ico'>iPhone</span><span class='arr'>&rarr;</span><span class='ico'>PC</span><p>Take a screenshot. It pops up on the PC. Click <b>Copy</b> or just press <b>Ctrl+V</b>.</p></div>
-<div class='row'><span class='ico'>PC</span><span class='arr'>&rarr;</span><span class='ico'>iPhone</span><p>Copy on the PC. Say <b>Hey Siri, plonk</b>. Paste on the iPhone.</p></div>
-</div>
-<p class='tip'>Rather tap than talk? Settings, Accessibility, Touch, Back Tap, Triple Tap: plonk. Then tap the back of the iPhone three times.</p>
-<p class='tip'>Everything also lands in Downloads\plonk on the PC.</p>
-<div class='nav'><button class='btn ghost' data-back type='button'>Back</button></div>
-</section>
+<li id='s4'><h2>Take a screenshot</h2>
+<p class='tip'>It pops up on the PC. Tap <b>Always Allow</b> if asked.</p></li>
+</ol>
+<p class='tip'>Step 3 says not found? You have two plonks: delete one. PC to iPhone: copy on the PC, say <b>Hey Siri, plonk</b>.</p>
+<textarea id='c' readonly hidden>{{CODE}}</textarea>
 
 <script>
 (function(){
-  var steps=document.querySelectorAll('.step'),i=0,key='plonk-step4';
-  try{i=Math.min(parseInt(localStorage.getItem(key)||'0',10)||0,steps.length-1)}catch(e){}
-  function show(k){
-    i=Math.max(0,Math.min(k,steps.length-1));
-    for(var s=0;s<steps.length;s++)steps[s].className='step'+(s===i?' on':'');
-    document.getElementById('n').textContent=(i===0||i===steps.length-1)?'':'Step '+i+' of '+(steps.length-2);
-    document.getElementById('p').style.width=(i/(steps.length-1)*100)+'%';
-    try{localStorage.setItem(key,String(i))}catch(e){}
-    window.scrollTo(0,0);
-  }
-  function copy(b,then){
+  var key='plonk-done2';
+  function mark(id){var li=document.getElementById(id);if(li)li.className='done';try{var d=JSON.parse(localStorage.getItem(key)||'[]');if(d.indexOf(id)<0)d.push(id);localStorage.setItem(key,JSON.stringify(d))}catch(e){}}
+  try{JSON.parse(localStorage.getItem(key)||'[]').forEach(function(id){var li=document.getElementById(id);if(li)li.className='done'})}catch(e){}
+  function copy(b){
     var t=document.getElementById('c'),old=b.textContent;
-    function done(){b.textContent='Copied';setTimeout(function(){b.textContent=old;if(then)then()},then?400:1500)}
-    if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.value).then(done,function(){fallback()})}else{fallback()}
+    function done(){b.textContent='Copied';setTimeout(function(){b.textContent=old},1500)}
     function fallback(){var x=document.createElement('textarea');x.value=t.value;x.setAttribute('style','position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px');document.body.appendChild(x);x.focus();x.select();x.setSelectionRange(0,x.value.length);try{document.execCommand('copy')}catch(e){}x.blur();document.body.removeChild(x);done()}
+    if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.value).then(done,fallback)}else{fallback()}
   }
   document.addEventListener('click',function(e){
     var b=e.target.closest('button,a');if(!b)return;
-    if(b.hasAttribute('data-copy')){
-      var href=b.tagName==='A'?b.getAttribute('href'):null;if(href)e.preventDefault();
-      var nx=b.hasAttribute('data-next');
-      copy(b,(href||nx)?function(){if(nx)show(i+1);if(href)location.href=href}:null);return}
-    if(b.hasAttribute('data-next'))show(i+1);
-    if(b.hasAttribute('data-back'))show(i-1);
+    if(b.hasAttribute('data-copy'))copy(b);
+    if(b.hasAttribute('data-done'))mark(b.getAttribute('data-done'));
   });
-  show(i);
 })();
 </script></body></html>";
     }

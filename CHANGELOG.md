@@ -12,6 +12,9 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 - A small request log in `%APPDATA%\plonk\log.txt` (method, path, sizes, status; never the token), kept under 100 KB.
 
 ### Changed
+- iPhone setup is one page that fits one screen: Add plonk, Copy your link, Paste and turn on (the link goes in the Text box on the same screen as Automation), Take a screenshot. iOS drops import questions on shortcuts with a trigger, so there is no paste prompt any more.
+- Drag the history header to move it. Once moved it stays open like a normal window, has a close button and remembers where you put it.
+- The request log shows which device sent each request (its local IP).
 - The history opens like the Wi-Fi flyout: above the clock, no taskbar button, closes when you click elsewhere or press Esc. Click the tray icon again to close it.
 - The Start menu entry has the plonk icon, so Windows search finds plonk.
 - Everything received lands in one folder, `Downloads\plonk` (screenshots used to go to `Pictures\plonk`). Clearing the history can delete those files too.

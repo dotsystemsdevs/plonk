@@ -91,6 +91,8 @@ namespace Plonk
 
         private static DateTime closedAt = DateTime.MinValue;
         private bool dialogOpen;
+        private bool pinned;             // moved by hand: behaves like a normal window
+        private static string PosFile { get { return Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "plonk"), "window.txt"); } }
 
         // Opens like the Wi-Fi or volume flyout: above the clock, no taskbar button,
         // gone when you click elsewhere. A second click on the tray icon closes it.
@@ -122,8 +124,16 @@ namespace Plonk
             ClientSize = new Size(S(400), S(600));
             Rectangle wa = Screen.PrimaryScreen.WorkingArea;
             Location = new Point(wa.Right - Width - S(12), wa.Bottom - Height - S(12));
+            try
+            {
+                string[] xy = File.ReadAllText(PosFile).Split(',');
+                Point saved = new Point(int.Parse(xy[0]), int.Parse(xy[1]));
+                foreach (Screen sc in Screen.AllScreens)
+                    if (sc.WorkingArea.Contains(new Point(saved.X + S(40), saved.Y + S(20)))) { Location = saved; pinned = true; break; }
+            }
+            catch (Exception) { }
             Font = new Font("Segoe UI", 10f);
-            Deactivate += delegate { if (!dialogOpen) Close(); };
+            Deactivate += delegate { if (!dialogOpen && !pinned) Close(); };
             KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Escape) Close(); };
             HandleCreated += delegate
             {
@@ -148,14 +158,31 @@ namespace Plonk
                 using (Brush muted = new SolidBrush(Muted))
                 {
                     g.DrawString("plonk", tf, ink, 56, 14);
-                    g.DrawString("iPhone on the left, this PC on the right", sf, muted, 57, 35);
+                    g.DrawString("iPhone left, this PC right", sf, muted, 57, 35);
                 }
                 using (Pen p = new Pen(Line)) g.DrawLine(p, 0, head.Height / s - 1, head.Width / s, head.Height / s - 1);
             };
 
             Button pairBtn = Flat("Pair iPhone");
             pairBtn.Size = new Size(S(102), S(32));
-            head.Resize += delegate { pairBtn.Location = new Point(head.Width - pairBtn.Width - S(16), S(16)); };
+            Button closeBtn = Flat("\u2715");
+            closeBtn.Size = new Size(S(32), S(32));
+            closeBtn.Click += delegate { Close(); };
+            head.Controls.Add(closeBtn);
+            head.Resize += delegate
+            {
+                closeBtn.Location = new Point(head.Width - closeBtn.Width - S(12), S(16));
+                pairBtn.Location = new Point(closeBtn.Left - pairBtn.Width - S(8), S(16));
+            };
+            // Drag the header to move it, like any window. Once moved it stays open and remembers the spot.
+            head.MouseDown += delegate(object o, MouseEventArgs e)
+            {
+                if (e.Button != MouseButtons.Left) return;
+                Native.ReleaseCapture();
+                Native.SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero); // WM_NCLBUTTONDOWN, HTCAPTION
+                pinned = true;
+                try { File.WriteAllText(PosFile, Location.X + "," + Location.Y); } catch (Exception) { }
+            };
             pairBtn.Click += delegate { if (pair != null) pair(); };
             head.Controls.Add(pairBtn);
 
