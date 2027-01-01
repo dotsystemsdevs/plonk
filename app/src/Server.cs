@@ -308,7 +308,9 @@ namespace Plonk
                 d["name"] = Environment.MachineName;
                 return HttpResponse.Json(200, json.Serialize(d));
             }
-            if (req.Path == "/send" && req.Method == "POST") return HandleSend(req);
+            // Some iOS runs drop the last path part, so the bare link works too.
+            if ((req.Path == "/send" || req.Path == "/") && req.Method == "POST") return HandleSend(req);
+            if (req.Path == "/" && req.Method == "GET") return HandleGet();
             if (req.Path == "/get" && req.Method == "GET") return HandleGet();
             if (req.Path == "/setup" && req.Method == "GET") return HandleSetup();
             return HttpResponse.Json(404, "{\"ok\":false,\"error\":\"not found\"}");

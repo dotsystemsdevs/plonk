@@ -13,6 +13,9 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 - Setup tells you to tap Always Allow, so the shortcut stops asking every time.
 - Back Tap tip now suggests Triple Tap, since Double Tap is often taken.
 
+### Fixed
+- An image sent to the bare link (without `send` at the end) is now saved instead of refused with 404. A bare GET brings the PC clipboard.
+
 ## [0.1.2] - 2026-12-31
 
 ### Fixed
