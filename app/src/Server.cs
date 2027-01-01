@@ -80,10 +80,13 @@ namespace Plonk
             json.MaxJsonLength = int.MaxValue;
         }
 
+        public bool Running;
+
         public void Start()
         {
             listener = new TcpListener(IPAddress.Any, config.Port);
             listener.Start(32);
+            Running = true;
             acceptThread = new Thread(AcceptLoop);
             acceptThread.IsBackground = true;
             acceptThread.Start();
@@ -286,6 +289,16 @@ namespace Plonk
         }
 
         // One line per request in %APPDATA%\plonk\log.txt, never the token. Kept under 100 KB.
+        public static void Note(string text)
+        {
+            try
+            {
+                string file = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "plonk", "log.txt");
+                File.AppendAllText(file, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + text + Environment.NewLine);
+            }
+            catch { }
+        }
+
         private static void LogLine(HttpRequest req, HttpResponse resp)
         {
             try

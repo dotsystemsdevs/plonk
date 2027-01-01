@@ -217,15 +217,71 @@ namespace Plonk
                 while (true)
                 {
                     showEvent.WaitOne();
-                    try { sync.BeginInvoke((MethodInvoker)delegate { ShowPair(); }); }
+                    try { sync.BeginInvoke((MethodInvoker)delegate { if (History.Items.Count > 0) ShowHistory(); else ShowPair(); }); }
                     catch (Exception) { return; }
                 }
             });
             watcher.IsBackground = true;
             watcher.Start();
 
+            // Like LocalSend and Phone Link: on by default, so screenshots still land after a restart.
+            if (config.IsNew && !AutostartOn()) ToggleStart();
+            tray.Text = server.Running ? "plonk: ready on " + Environment.MachineName : "plonk: not running";
+            CheckFirewall();
+
             // Opened by hand: show the QR code right away. Started with Windows: stay quietly in the tray.
-            if (!background || config.IsNew) ShowPair();
+            if (config.IsNew || (!background && History.Items.Count == 0)) ShowPair();
+            else if (!background) ShowHistory();
+        }
+
+        // A dismissed Windows Firewall prompt leaves a silent Block rule: nothing
+        // from the iPhone gets through. Look for one on this exe and say how to fix it.
+        private void CheckFirewall()
+        {
+            string exe = Path.GetFullPath(Application.ExecutablePath);
+            Thread t = new Thread(delegate ()
+            {
+                try
+                {
+                    ProcessStartInfo psi = new ProcessStartInfo("netsh", "advfirewall firewall show rule name=all dir=in verbose");
+                    psi.UseShellExecute = false; psi.CreateNoWindow = true; psi.RedirectStandardOutput = true;
+                    string outp;
+                    using (Process p = Process.Start(psi)) { outp = p.StandardOutput.ReadToEnd(); p.WaitForExit(15000); }
+                    bool blocked = false;
+                    foreach (string rule in outp.Replace("\r", "").Split(new string[] { "\n\n" }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        if (rule.IndexOf(exe, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                        foreach (string line in rule.Split('\n'))
+                        {
+                            string l = line.Trim();
+                            int c = l.IndexOf(':');
+                            if (c < 0) continue;
+                            string v = l.Substring(c + 1).Trim();
+                            if (v.StartsWith("Block", StringComparison.OrdinalIgnoreCase)) blocked = true;
+                        }
+                    }
+                    if (!blocked) return;
+                    PlonkServer.Note("Windows Firewall blocks " + exe);
+                    sync.BeginInvoke((MethodInvoker)delegate
+                    {
+                        firewallBlocked = true;
+                        tray.BalloonTipClicked += delegate { if (firewallBlocked) OpenFirewall(); };
+                        tray.ShowBalloonTip(10000, "Windows Firewall blocks plonk", "Nothing from the iPhone gets through. Click here, find plonk and tick Private.", ToolTipIcon.Warning);
+                        tray.Text = "plonk: blocked by Windows Firewall";
+                    });
+                }
+                catch (Exception) { }
+            });
+            t.IsBackground = true;
+            t.Start();
+        }
+
+        private bool firewallBlocked;
+
+        private static void OpenFirewall()
+        {
+            try { Process.Start("control.exe", "/name Microsoft.WindowsFirewall /page pageConfigureApps"); }
+            catch (Exception) { }
         }
 
         private void Balloon(string title, string text)
@@ -325,6 +381,49 @@ namespace Plonk
         }
     }
 
+    // plonk has no installer. On first run from Downloads it copies itself to
+    // %LOCALAPPDATA%\Programs\plonk, adds a Start menu entry and runs from there,
+    // so deleting the download does not break Start with Windows.
+    public static class Installer
+    {
+        public static string Dir()
+        {
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "plonk");
+        }
+
+        public static bool Relaunched(string[] args)
+        {
+            if (Array.IndexOf(args, "--portable") >= 0) return false;
+            try
+            {
+                string here = Path.GetFullPath(Application.ExecutablePath);
+                string target = Path.Combine(Dir(), "plonk.exe");
+                if (string.Equals(here, Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase)) return false;
+                Directory.CreateDirectory(Dir());
+                File.Copy(here, target, true);
+                StartMenuLink(target);
+                using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
+                    if (k != null && k.GetValue("plonk") != null) k.SetValue("plonk", "\"" + target + "\" " + Program.BackgroundArg);
+                Process.Start(target, string.Join(" ", args));
+                return true;
+            }
+            catch (Exception) { return false; } // read-only or blocked: just run from here
+        }
+
+        private static void StartMenuLink(string target)
+        {
+            string lnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "plonk.lnk");
+            Type t = Type.GetTypeFromProgID("WScript.Shell");
+            if (t == null) return;
+            object shell = Activator.CreateInstance(t);
+            object sc = t.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { lnk });
+            Type st = sc.GetType();
+            st.InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, sc, new object[] { target });
+            st.InvokeMember("Description", System.Reflection.BindingFlags.SetProperty, null, sc, new object[] { "plonk: iPhone to PC" });
+            st.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, sc, null);
+        }
+    }
+
     public static class Program
     {
         public const string ShowEventName = "Local\\plonk-show-pair";
@@ -334,6 +433,7 @@ namespace Plonk
         public static void Main(string[] args)
         {
             bool background = Array.IndexOf(args, BackgroundArg) >= 0;
+            if (Installer.Relaunched(args)) return; // before the mutex, so the copy can take it
             bool created;
             using (Mutex mutex = new Mutex(true, "Local\\plonk-single-instance", out created))
             {

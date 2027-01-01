@@ -43,9 +43,9 @@ plonk is the missing AirDrop for iPhone and Windows. One shortcut does both ways
 
 ## Install
 
-1. **[Download plonk.exe](https://github.com/dotsystemsdevs/plonk/releases/latest/download/plonk.exe)** and run it. No installer. A blue icon appears next to the clock.
+1. **[Download plonk.exe](https://github.com/dotsystemsdevs/plonk/releases/latest/download/plonk.exe)** and run it. No installer: it copies itself to `%LOCALAPPDATA%\Programs\plonk`, adds plonk to the Start menu and starts with Windows. A blue icon appears next to the clock. If Windows Firewall asks, tick **Private networks** and click **Allow**.
 2. When Windows asks, **allow plonk on private networks**. That lets your iPhone reach it.
-3. Right click the icon and choose **Start with Windows** to keep it running.
+3. Start with Windows is on from the first run. Turn it off from the tray icon menu.
 
 Windows may show a SmartScreen warning the first time, because the exe is not code signed yet. Click **More info**, then **Run anyway**. Or build it yourself, see [Build from source](#build-from-source).
 
@@ -135,7 +135,7 @@ Not yet. Windows and iPhone is the gap plonk fills.
 
 ## Uninstall
 
-Quit plonk from the tray icon and delete `plonk.exe`. Settings live in `%APPDATA%\plonk`, received files in `Pictures\plonk` and `Downloads\plonk`. Delete the plonk shortcut on the iPhone and, if you used it, set Back Tap to None.
+Quit plonk from the tray icon, delete `%LOCALAPPDATA%\Programs\plonk` and the plonk entry in the Start menu. Settings live in `%APPDATA%\plonk`, received files in `Pictures\plonk` and `Downloads\plonk`. Delete the plonk shortcut on the iPhone and, if you used it, set Back Tap to None.
 
 ## Contributing
 
