@@ -116,6 +116,7 @@ namespace Plonk
                     {
                         HttpRequest req = ReadRequest(stream);
                         resp = req == null ? HttpResponse.Json(400, "{\"ok\":false}") : Route(req);
+                        LogLine(req, resp);
                     }
                     catch (RequestTooLarge)
                     {
@@ -278,6 +279,22 @@ namespace Plonk
             int diff = 0;
             for (int i = 0; i < a.Length; i++) diff |= a[i] ^ b[i];
             return diff == 0;
+        }
+
+        // One line per request in %APPDATA%\plonk\log.txt, never the token. Kept under 100 KB.
+        private static void LogLine(HttpRequest req, HttpResponse resp)
+        {
+            try
+            {
+                string dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "plonk");
+                string file = System.IO.Path.Combine(dir, "log.txt");
+                if (File.Exists(file) && new FileInfo(file).Length > 100000) File.Delete(file);
+                string line = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " "
+                    + (req == null ? "-" : req.Method + " " + req.Path + " in=" + req.Body.Length + " type=" + req.Header("content-type"))
+                    + " -> " + resp.Status + " out=" + resp.Body.Length + Environment.NewLine;
+                File.AppendAllText(file, line);
+            }
+            catch { }
         }
 
         private HttpResponse Route(HttpRequest req)
@@ -588,24 +605,33 @@ textarea{width:100%;margin-top:22px;background:var(--surface);color:var(--ink);b
 
 <section class='step'>
 <h1>Add plonk</h1>
-<p class='muted'>The button copies your link and opens the shortcut.</p>
-<ol class='do'><li>Tap <b>Add plonk</b></li><li>Tap <b>Set Up Shortcut</b></li><li>Paste your link, then <b>Add Shortcut</b></li></ol>
-<a class='btn' data-copy data-next href='{{SHORTCUT}}'>Add plonk</a>
-<button class='btn copy' data-copy type='button'>Copy link again</button>
+<p class='muted'>Two buttons. First copy, then add.</p>
+<button class='btn copy' data-copy type='button'>1. Copy link</button>
+<a class='btn' href='{{SHORTCUT}}'>2. Add plonk</a>
+<ol class='do'><li>Tap <b>Set Up Shortcut</b></li><li>Tap the field and choose <b>Paste</b></li><li>Tap <b>Add Shortcut</b></li></ol>
+<div class='nav'><button class='btn ghost' data-back type='button'>Back</button><button class='btn alt' data-next type='button'>Next</button></div>
+</section>
+
+<section class='step'>
+<h1>Make it automatic</h1>
+<p class='muted'>Every screenshot goes to the PC by itself.</p>
+<a class='btn' href='shortcuts://'>Open Shortcuts</a>
+<ol class='do'><li>Tap <b>Automation</b>, then <b>+</b></li><li>Choose <b>Screenshot</b></li><li>Pick <b>Run Immediately</b>, turn off <b>Notify When Run</b></li><li>Tap <b>Next</b>, choose <b>plonk</b></li></ol>
+<p class='tip'>Needs iOS 27. Older iPhone? Skip this step.</p>
 <div class='nav'><button class='btn ghost' data-back type='button'>Back</button><button class='btn alt' data-next type='button'>Next</button></div>
 </section>
 
 <section class='step'>
 <h1>Try it</h1>
 <p class='muted'>The first run asks for permission once.</p>
-<ol class='do'><li>Take a screenshot</li><li>Say <b>Hey Siri, plonk</b>, or run plonk in Shortcuts</li><li>Tap <b>Always Allow</b></li><li>Press <b>Ctrl+V</b> on the PC</li></ol>
-<p class='tip'>No screenshot in the last two minutes? Then plonk brings what you copied on the PC to the iPhone.</p>
+<ol class='do'><li>Take a screenshot</li><li>Each question: tap <b>Always Allow</b>, never Allow Once</li><li>Press <b>Ctrl+V</b> on the PC</li></ol>
+<p class='tip'>No automation? Say <b>Hey Siri, plonk</b> right after the screenshot.</p>
 <div class='nav'><button class='btn ghost' data-back type='button'>Back</button><button class='btn alt' data-next type='button'>It worked</button></div>
 </section>
 
 <section class='step'>
 <h1>You are set</h1>
-<p class='muted'>Want it on a tap? Settings, Accessibility, Touch, Back Tap, Double Tap: plonk.</p>
+<p class='muted'>To bring what you copied on the PC to the iPhone: say <b>Hey Siri, plonk</b>, or set Settings, Accessibility, Touch, Back Tap, Triple Tap: plonk.</p>
 <div class='nav'><button class='btn ghost' data-back type='button'>Back</button></div>
 </section>
 

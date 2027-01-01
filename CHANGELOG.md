@@ -4,6 +4,15 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Added
+- Setup step "Make it automatic": an iOS 27 Screenshot automation runs plonk, so every screenshot lands on the PC by itself.
+- A small request log in `%APPDATA%\plonk\log.txt` (method, path, sizes, status; never the token), kept under 100 KB.
+
+### Changed
+- The Add plonk step has two numbered buttons: 1. Copy link, 2. Add plonk.
+- Setup tells you to tap Always Allow, so the shortcut stops asking every time.
+- Back Tap tip now suggests Triple Tap, since Double Tap is often taken.
+
 ## [0.1.2] - 2026-12-31
 
 ### Fixed
