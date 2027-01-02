@@ -4,6 +4,8 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+## [0.1.4] - 2027-01-02
+
 ### Added
 - plonk has its own icon in the exe, so Start, the taskbar and Explorer show the plonk mark. Pin it to the taskbar: a click opens the history.
 - Send from the PC like a chat: type or paste in the message box at the bottom of the history (Enter sends, a pasted picture goes straight away), + for a file, or drop files anywhere on it. They wait on the PC until the iPhone asks (Hey Siri, plonk) and then show as Delivered.
@@ -86,7 +88,8 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 - Token on every request, compared in constant time.
 - Recent menu and Start with Windows.
 
-[Unreleased]: https://github.com/dotsystemsdevs/plonk/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/dotsystemsdevs/plonk/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/dotsystemsdevs/plonk/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/dotsystemsdevs/plonk/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/dotsystemsdevs/plonk/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/dotsystemsdevs/plonk/compare/v0.1.0...v0.1.1
