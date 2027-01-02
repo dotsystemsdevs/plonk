@@ -43,6 +43,11 @@ namespace Plonk
             if (item.At == 0) item.At = DateTime.Now.Ticks;
             Items.Add(item);
             while (Items.Count > Max) Items.RemoveAt(0);
+            Save();
+        }
+
+        private static void Save()
+        {
             try
             {
                 JavaScriptSerializer js = new JavaScriptSerializer();
@@ -51,6 +56,32 @@ namespace Plonk
             }
             catch (Exception) { }
             if (Changed != null) Changed();
+        }
+
+        public static int PendingCount()
+        {
+            int n = 0;
+            foreach (RecentItem it in Items) if (it.Out && it.Pending) n++;
+            return n;
+        }
+
+        // The oldest item the PC queued, marked delivered. Null when nothing waits.
+        public static RecentItem TakePending()
+        {
+            foreach (RecentItem it in Items)
+            {
+                if (!it.Out || !it.Pending) continue;
+                it.Pending = false;
+                it.DeliveredAt = DateTime.Now.Ticks;
+                Save();
+                return it;
+            }
+            return null;
+        }
+
+        public static void Cancel(RecentItem it)
+        {
+            if (Items.Remove(it)) Save();
         }
 
         public static void Clear(bool files)
@@ -85,6 +116,10 @@ namespace Plonk
         private readonly Action<RecentItem> copy;
         private readonly float s;
         private readonly Action changed;
+        private readonly TextBox search;
+        private readonly Panel searchBar;
+        private readonly DropZone drop;
+        private readonly Timer tick = new Timer();
 
         private static DateTime closedAt = DateTime.MinValue;
         private bool dialogOpen;
@@ -143,17 +178,26 @@ namespace Plonk
 
             Panel head = new Panel();
             head.Dock = DockStyle.Top;
-            head.Height = S(56);
+            head.Height = S(60);
             head.BackColor = Theme.Bg;
             head.Paint += delegate(object o, PaintEventArgs e)
             {
                 Graphics g = e.Graphics;
                 Theme.Prepare(g);
                 g.ScaleTransform(s, s);
-                Art.DrawIcon(g, 16, 16, 24);
+                Art.DrawIcon(g, 16, 17, 26);
+                bool fresh;
+                string line = StatusLine(out fresh);
                 using (Font tf = Theme.Semi(15))
+                using (Font sf = Theme.Text(12.5f))
                 using (Brush ink = new SolidBrush(Theme.Ink))
-                    g.DrawString("plonk", tf, ink, 48, 17);
+                using (Brush muted = new SolidBrush(Theme.Muted))
+                using (Brush dot = new SolidBrush(fresh ? Theme.Hex("#4cc38a") : Theme.Faint))
+                {
+                    g.DrawString("plonk", tf, ink, 52, 10);
+                    g.FillEllipse(dot, 54, 38, 7, 7);
+                    g.DrawString(line, sf, muted, 65, 32);
+                }
             };
 
             IconButton closeBtn = new IconButton(Theme.IcClose, "Close (Esc)", s);
@@ -190,6 +234,78 @@ namespace Plonk
                 try { File.WriteAllText(PosFile, Location.X + "," + Location.Y); } catch (Exception) { }
             };
 
+            // Send from the PC: the clipboard or a file waits here until the iPhone asks for it.
+            Panel actions = new Panel();
+            actions.Dock = DockStyle.Top;
+            actions.Height = S(60);
+            actions.BackColor = Theme.Bg;
+            PillButton sendClip = new PillButton("Send clipboard", Theme.IcPaste, true, s);
+            PillButton sendFile = new PillButton("Send a file", Theme.IcOpenFile, false, s);
+            actions.Controls.Add(sendClip);
+            actions.Controls.Add(sendFile);
+            actions.Resize += delegate
+            {
+                int gap = S(8), pad = S(16), w = (actions.Width - 2 * pad - gap) / 2, h = S(40);
+                sendClip.SetBounds(pad, S(6), w, h);
+                sendFile.SetBounds(pad + w + gap, S(6), w, h);
+            };
+            ToolTip note = new ToolTip();
+            sendClip.Click += delegate
+            {
+                if (PlonkServer.QueueClipboard() == null) note.Show("The clipboard is empty. Copy something first.", sendClip, 0, sendClip.Height + S(4), 2500);
+            };
+            sendFile.Click += delegate
+            {
+                using (OpenFileDialog d = new OpenFileDialog())
+                {
+                    d.Title = "Send to iPhone";
+                    d.Multiselect = true;
+                    dialogOpen = true;
+                    if (d.ShowDialog(this) == DialogResult.OK) foreach (string f in d.FileNames) PlonkServer.QueueFile(f);
+                    dialogOpen = false;
+                    Activate();
+                }
+            };
+
+            searchBar = new Panel();
+            searchBar.Dock = DockStyle.Top;
+            searchBar.Height = S(46);
+            searchBar.BackColor = Theme.Bg;
+            searchBar.Paint += delegate(object o, PaintEventArgs e)
+            {
+                Graphics g = e.Graphics;
+                Theme.Prepare(g);
+                g.ScaleTransform(s, s);
+                using (GraphicsPath sp = Art.RoundRect(16, 4, searchBar.Width / s - 32, 34, 6))
+                using (Brush b = new SolidBrush(Theme.Hex("#26262b"))) g.FillPath(b, sp);
+                using (Font ic = Theme.Icons(13)) Theme.Centered(g, Theme.IcSearch, ic, Theme.Muted, new RectangleF(24, 4, 18, 34));
+            };
+            search = new TextBox();
+            search.BorderStyle = BorderStyle.None;
+            search.BackColor = Theme.Hex("#26262b");
+            search.ForeColor = Theme.Ink;
+            search.Font = Theme.Text(13.5f);
+            searchBar.Controls.Add(search);
+            searchBar.Resize += delegate { search.SetBounds(S(48), S(12), searchBar.Width - S(72), S(20)); };
+            search.HandleCreated += delegate { Native.SendMessageText(search.Handle, 0x1501, (IntPtr)1, "Search history"); };
+            search.TextChanged += delegate { Rebuild(); };
+
+            drop = new DropZone(s);
+            drop.Dock = DockStyle.Fill;
+            drop.Visible = false;
+            drop.AllowDrop = true;
+            drop.DragOver += delegate(object o, DragEventArgs e) { e.Effect = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None; };
+            drop.DragLeave += delegate { drop.Visible = false; };
+            drop.DragDrop += delegate(object o, DragEventArgs e)
+            {
+                drop.Visible = false;
+                string[] files = e.Data.GetData(DataFormats.FileDrop) as string[];
+                if (files == null) return;
+                int n = 0;
+                foreach (string f in files) if (File.Exists(f) && n++ < 20) PlonkServer.QueueFile(f);
+                Activate();
+            };
+
             list = new Panel();
             list.Dock = DockStyle.Fill;
             list.AutoScroll = true;
@@ -199,17 +315,55 @@ namespace Plonk
             empty = new EmptyState(s);
             empty.Dock = DockStyle.Fill;
 
+            Controls.Add(drop);
             Controls.Add(list);
             Controls.Add(empty);
+            Controls.Add(searchBar);
+            Controls.Add(actions);
             Controls.Add(head);
+            AllowDrop = true;
+            foreach (Control c in new Control[] { this, list, empty, head, actions, searchBar, sendClip, sendFile }) Dropable(c);
 
-            changed = delegate { if (!IsDisposed) BeginInvoke((MethodInvoker)delegate { Rebuild(); }); };
+            tick.Interval = 20000;
+            tick.Tick += delegate { head.Invalidate(); };
+            tick.Start();
+            Disposed += delegate { tick.Dispose(); note.Dispose(); };
+
+            changed = delegate { if (!IsDisposed) BeginInvoke((MethodInvoker)delegate { Rebuild(); head.Invalidate(); }); };
             History.Changed += changed;
             FormClosed += delegate { History.Changed -= changed; current = null; closedAt = DateTime.Now; };
             Rebuild();
         }
 
         private int S(float v) { return (int)Math.Round(v * s); }
+
+        // A file dragged over any part of the window turns it into a drop zone.
+        private void Dropable(Control c)
+        {
+            c.AllowDrop = true;
+            c.DragEnter += delegate(object o, DragEventArgs e)
+            {
+                if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
+                string[] files = e.Data.GetData(DataFormats.FileDrop) as string[];
+                drop.Files = files;
+                drop.Visible = true;
+                drop.BringToFront();
+                e.Effect = DragDropEffects.Copy;
+            };
+        }
+
+        private static string StatusLine(out bool fresh)
+        {
+            fresh = false;
+            int waiting = History.PendingCount();
+            string tail = waiting > 0 ? " · " + waiting + " waiting" : "";
+            if (Status.LastSeen == 0) return "No iPhone yet. Pair one with the QR button" + tail;
+            DateTime seen = new DateTime(Status.LastSeen);
+            TimeSpan ago = DateTime.Now - seen;
+            fresh = ago.TotalMinutes < 10;
+            string when = ago.TotalMinutes < 2 ? "just now" : seen.Date == DateTime.Today ? seen.ToString("HH:mm") : seen.ToString("d MMM HH:mm");
+            return "Seen " + when + tail;
+        }
 
         private void Rebuild()
         {
@@ -219,12 +373,20 @@ namespace Plonk
             list.Controls.Clear();
             foreach (Control c in old) c.Dispose();
             DateTime day = DateTime.MinValue;
+            string q = search.Text.Trim();
+            int shown = 0;
             foreach (RecentItem it in History.Items)
             {
+                if (q.Length > 0 && (it.Text ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0
+                    && (it.Label ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0) continue;
                 DateTime d = new DateTime(it.At).Date;
                 if (d != day) { list.Controls.Add(new DayLabel(d, s)); day = d; }
                 list.Controls.Add(new Bubble(it, s, copy));
+                shown++;
             }
+            if (shown == 0 && q.Length > 0) list.Controls.Add(new DayLabel("Nothing matches \"" + q + "\"", s));
+            foreach (Control c in list.Controls) Dropable(c);
+            searchBar.Visible = History.Items.Count >= 8 || q.Length > 0;
             empty.Visible = History.Items.Count == 0;
             list.Visible = History.Items.Count > 0;
             list.ResumeLayout();
@@ -253,14 +415,21 @@ namespace Plonk
         private readonly string text;
         private readonly float s;
 
-        public DayLabel(DateTime day, float s)
+        public DayLabel(DateTime day, float s) : this(DayName(day), s) { }
+
+        public DayLabel(string text, float s)
         {
             this.s = s;
-            DateTime today = DateTime.Today;
-            text = day == today ? "Today" : day == today.AddDays(-1) ? "Yesterday"
-                : day.Year == today.Year ? day.ToString("ddd d MMM") : day.ToString("d MMM yyyy");
+            this.text = text;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
             BackColor = Theme.Bg;
+        }
+
+        private static string DayName(DateTime day)
+        {
+            DateTime today = DateTime.Today;
+            return day == today ? "Today" : day == today.AddDays(-1) ? "Yesterday"
+                : day.Year == today.Year ? day.ToString("ddd d MMM") : day.ToString("d MMM yyyy");
         }
 
         public void Fit(int width) { Size = new Size(width, (int)Math.Round(36 * s)); }
@@ -273,6 +442,61 @@ namespace Plonk
             g.ScaleTransform(s, s);
             using (Font f = Theme.Semi(11.5f))
                 Theme.Centered(g, text, f, Theme.Faint, new RectangleF(0, 8, Width / s, 20));
+        }
+    }
+
+    // What the window turns into while a file is dragged over it.
+    internal sealed class DropZone : Control
+    {
+        private readonly float s;
+        private string[] files;
+
+        public string[] Files { set { files = value; Invalidate(); } }
+
+        public DropZone(float s)
+        {
+            this.s = s;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            BackColor = Theme.Bg;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.Clear(Theme.Bg);
+            Theme.Prepare(g);
+            g.ScaleTransform(s, s);
+            float w = Width / s, h = Height / s;
+            RectangleF r = new RectangleF(16, 8, w - 32, h - 24);
+            using (GraphicsPath p = Art.RoundRect(r.X, r.Y, r.Width, r.Height, 14))
+            {
+                using (Brush b = new SolidBrush(Theme.Hex("#1d2436"))) g.FillPath(b, p);
+                using (Pen pen = new Pen(Theme.Accent, 2f)) { pen.DashPattern = new float[] { 4, 3 }; g.DrawPath(pen, p); }
+            }
+            float cy = r.Y + r.Height / 2 - 70;
+            using (Font ic = Theme.Icons(38)) Theme.Centered(g, Theme.IcPhone, ic, Theme.Hex("#8fb3ff"), new RectangleF(r.X, cy, r.Width, 48));
+            using (Font tf = Theme.Semi(18)) Theme.Centered(g, "Drop to send to iPhone", tf, Theme.Ink, new RectangleF(r.X, cy + 58, r.Width, 26));
+            string what = "";
+            if (files != null && files.Length == 1) what = Path.GetFileName(files[0]) + SizeText(files[0]);
+            else if (files != null && files.Length > 1) what = files.Length + " files";
+            using (Font sf = Theme.Text(13.5f)) Theme.Centered(g, what, sf, Theme.Hex("#c9c9d1"), new RectangleF(r.X + 12, cy + 88, r.Width - 24, 22));
+            using (Font hf = Theme.Text(13))
+            using (Brush mb = new SolidBrush(Theme.Muted))
+            using (StringFormat c = new StringFormat())
+            {
+                c.Alignment = StringAlignment.Center;
+                g.DrawString("It waits on this PC until your iPhone asks. Say Hey Siri, plonk.", hf, mb, new RectangleF(r.X + 28, cy + 120, r.Width - 56, 40), c);
+            }
+        }
+
+        private static string SizeText(string path)
+        {
+            try
+            {
+                long n = new FileInfo(path).Length;
+                return n >= 1048576 ? " · " + (n / 1048576.0).ToString("0.0") + " MB" : " · " + Math.Max(1, n / 1024) + " KB";
+            }
+            catch (Exception) { return ""; }
         }
     }
 
@@ -333,10 +557,12 @@ namespace Plonk
             if (item.Kind == "image" && item.Path != null) thumb = Thumb(item.Path);
             t.Interval = 1400;
             t.Tick += delegate { t.Stop(); Invalidate(); };
-            tip.SetToolTip(this, item.Path != null ? "Click to copy, double-click to open" : "Click to copy");
+            tip.SetToolTip(this, item.Path != null || IsLink ? "Click to copy, double-click to open" : "Click to copy");
 
             ContextMenuStrip m = new ContextMenuStrip();
             m.Items.Add("Copy", null, delegate { DoCopy(); });
+            if (IsLink) m.Items.Add("Open in browser", null, delegate { Theme.OpenLink(item.Text); });
+            if (item.Out && item.Pending) m.Items.Add("Don't send", null, delegate { History.Cancel(item); });
             if (item.Path != null)
             {
                 m.Items.Add("Open", null, delegate { OpenFile(); });
@@ -357,6 +583,8 @@ namespace Plonk
         }
 
         private float TextLeft { get { return item.Kind == "file" ? 24 : 0; } }
+
+        private bool IsLink { get { return item.Kind == "text" && Theme.IsLink(item.Text); } }
 
         public void Fit(int width)
         {
@@ -398,7 +626,9 @@ namespace Plonk
         protected override void OnMouseDoubleClick(MouseEventArgs e)
         {
             base.OnMouseDoubleClick(e);
-            if (e.Button == MouseButtons.Left && item.Path != null) OpenFile();
+            if (e.Button != MouseButtons.Left) return;
+            if (IsLink) Theme.OpenLink(item.Text);
+            else if (item.Path != null) OpenFile();
         }
 
         private void DoCopy()
@@ -447,15 +677,21 @@ namespace Plonk
                         using (Font ic = Theme.Icons(15))
                         using (Brush ib = new SolidBrush(Theme.Ink))
                             g.DrawString(Theme.IcFile, ic, ib, box.X + PadX - 2, box.Y + PadY + 2);
-                    using (Font f = Theme.Text(14))
-                    using (Brush ink = new SolidBrush(Color.White))
+                    bool link = IsLink && !item.Out;
+                    using (Font f = link ? Theme.Underlined(14) : Theme.Text(14))
+                    using (Brush ink = new SolidBrush(link ? Theme.Hex("#8fb3ff") : Color.White))
                         g.DrawString(Body(), f, ink, new RectangleF(box.X + PadX + TextLeft, box.Y + PadY, box.Width - 2 * PadX - TextLeft + 4, box.Height - PadY));
                 }
             }
 
             bool justCopied = (DateTime.Now - copiedAt).TotalMilliseconds < 1400;
             string when = new DateTime(item.At).ToString("HH:mm");
-            string meta = justCopied ? "Copied" : (item.Out ? "Sent " : "") + when;
+            string meta;
+            if (justCopied) meta = "Copied";
+            else if (item.Out && item.Pending) meta = "Waiting for iPhone · say Hey Siri, plonk";
+            else if (item.Out && item.DeliveredAt > 0) meta = "Delivered " + new DateTime(item.DeliveredAt).ToString("HH:mm");
+            else if (item.Out) meta = "Sent " + when;
+            else meta = IsLink ? when + " · link, double-click to open" : when;
             using (Font mf = justCopied ? Theme.Semi(11.5f) : Theme.Text(11.5f))
             using (Font ic = Theme.Icons(10))
             using (Brush mb = new SolidBrush(justCopied ? Theme.Ink : Theme.Faint))

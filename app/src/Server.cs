@@ -22,6 +22,35 @@ namespace Plonk
         public string Path;
         public bool Out;      // true: PC to iPhone
         public long At;       // DateTime ticks
+        public bool Pending;  // sent from the PC, waiting for the iPhone to fetch it
+        public long DeliveredAt;
+    }
+
+    // What the windows show about the iPhone: when it last reached this PC, and what setup has seen.
+    public static class Status
+    {
+        public static long LastSeen;      // any request from the iPhone (ticks)
+        public static long SetupOpened;   // the setup page was loaded
+        public static long LastReceived;  // something arrived from the iPhone
+        public static int Firewall;       // 0 not checked yet, 1 lets plonk in, 2 blocks it
+
+        private static string FilePath()
+        {
+            return System.IO.Path.Combine(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "plonk"), "seen.txt");
+        }
+
+        public static void Load()
+        {
+            try { LastSeen = long.Parse(File.ReadAllText(FilePath()).Trim()); } catch (Exception) { }
+        }
+
+        public static void Seen()
+        {
+            long now = DateTime.Now.Ticks;
+            bool save = now - LastSeen > TimeSpan.TicksPerMinute;
+            LastSeen = now;
+            if (save) try { File.WriteAllText(FilePath(), now.ToString()); } catch (Exception) { }
+        }
     }
 
     public sealed class HttpRequest
@@ -125,6 +154,7 @@ namespace Plonk
                         resp = req == null ? HttpResponse.Json(400, "{\"ok\":false}") : Route(req);
                         string from = "?";
                         try { from = ((IPEndPoint)client.Client.RemoteEndPoint).Address.ToString(); } catch (Exception) { }
+                        if (resp.Status < 400 && from != "127.0.0.1" && from != "::1" && from != "?") Status.Seen();
                         LogLine(req, resp, from);
                     }
                     catch (RequestTooLarge)
@@ -332,6 +362,7 @@ namespace Plonk
             if (req.Path == "/" && req.Method == "GET") return HandleGet();
             if (req.Path == "/get" && req.Method == "GET") return HandleGet();
             if (req.Path == "/setup" && req.Method == "GET") return HandleSetup();
+            if (req.Path == "/status" && req.Method == "GET") return HandleStatus(req);
             return HttpResponse.Json(404, "{\"ok\":false,\"error\":\"not found\"}");
         }
 
@@ -415,6 +446,7 @@ namespace Plonk
             if (semi >= 0) ct = ct.Substring(0, semi);
             ct = ct.Trim();
             string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+            Status.LastReceived = DateTime.Now.Ticks;
 
             if (ct == "text/plain")
             {
@@ -523,12 +555,32 @@ namespace Plonk
             return it;
         }
 
-        private HttpResponse HandleGet()
+        // Send clipboard in the history: the clipboard as it is now, queued for the iPhone (UI thread).
+        public static RecentItem QueueClipboard()
+        {
+            ClipSnapshot snap = ReadClipboard();
+            if (snap.Text == null && snap.Png == null && snap.FilePath == null) return null;
+            RecentItem it = SentItem(snap);
+            it.Pending = true;
+            History.Add(it);
+            return it;
+        }
+
+        // Send a file or a dropped file: queued for the iPhone (UI thread).
+        public static void QueueFile(string path)
+        {
+            if (!File.Exists(path)) return;
+            RecentItem it = new RecentItem();
+            it.Out = true; it.Pending = true; it.Kind = "file"; it.Path = path; it.Label = System.IO.Path.GetFileName(path);
+            string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
+            if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".gif" || ext == ".bmp") it.Kind = "image";
+            History.Add(it);
+        }
+
+        private static ClipSnapshot ReadClipboard()
         {
             ClipSnapshot snap = new ClipSnapshot();
-            OnUi(delegate
-            {
-                ClipRetry(delegate
+            ClipRetry(delegate
                 {
                     snap.Text = null; snap.Png = null; snap.FilePath = null;
                     if (Clipboard.ContainsText(TextDataFormat.UnicodeText))
@@ -553,6 +605,30 @@ namespace Plonk
                         }
                     }
                 });
+            return snap;
+        }
+
+        private HttpResponse HandleGet()
+        {
+            ClipSnapshot snap = new ClipSnapshot();
+            OnUi(delegate
+            {
+                // Something queued from the history goes first, oldest first.
+                RecentItem q = History.TakePending();
+                if (q != null)
+                {
+                    try
+                    {
+                        if (q.Kind == "text") snap.Text = q.Text ?? "";
+                        else if (q.Kind == "image" && q.Path != null && q.Path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) snap.Png = File.ReadAllBytes(q.Path);
+                        else snap.FilePath = q.Path;
+                    }
+                    catch (Exception) { }
+                    if (Balloon != null) Balloon("Delivered to iPhone", q.Label ?? "");
+                    return;
+                }
+                ClipSnapshot now = ReadClipboard();
+                snap.Text = now.Text; snap.Png = now.Png; snap.FilePath = now.FilePath;
                 if (snap.Text != null || snap.Png != null || snap.FilePath != null)
                 {
                     if (Balloon != null) Balloon("Sent to iPhone", "Got it.");
@@ -594,7 +670,9 @@ namespace Plonk
             // One line the Shortcuts append "send" or "get" to.
             string codeJson = "http://" + Net.LanIp() + ":" + config.Port + "/t/" + config.Token + "/";
 
+            Status.SetupOpened = DateTime.Now.Ticks;
             string page = SetupHtml
+                .Replace("{{NOW}}", DateTime.Now.Ticks.ToString())
                 .Replace("{{NAME}}", Html(Environment.MachineName))
                 .Replace("{{CODE}}", Html(codeJson))
                 .Replace("{{SHORTCUT}}", Html(SHORTCUT_URL));
@@ -603,6 +681,17 @@ namespace Plonk
             r.ContentType = "text/html; charset=utf-8";
             r.Body = Encoding.UTF8.GetBytes(page);
             return r;
+        }
+
+        // The setup page asks every two seconds whether anything has arrived since it loaded.
+        private HttpResponse HandleStatus(HttpRequest req)
+        {
+            string raw;
+            long since = 0;
+            if (req.Query.TryGetValue("since", out raw)) long.TryParse(raw, out since);
+            bool got = Status.LastReceived > since && since > 0;
+            string at = got ? new DateTime(Status.LastReceived).ToString("HH:mm") : "";
+            return HttpResponse.Json(200, "{\"ok\":true,\"got\":" + (got ? "true" : "false") + ",\"at\":\"" + at + "\"}");
         }
 
         private static string Html(string s)
@@ -650,12 +739,16 @@ textarea{width:100%;margin-top:22px;background:var(--surface);color:var(--ink);b
 .steps .btn,.steps .tip{grid-column:2}
 .steps .btn{margin-top:10px;padding:13px}
 .steps .tip{margin-top:6px}
+.ok{display:flex;gap:14px;align-items:center;margin-top:18px;padding:16px;border-radius:16px;background:#12301f;border:1px solid #1f6f4a}.ok[hidden]{display:none}
+.ok i{flex:none;width:36px;height:36px;border-radius:50%;background:#2ea66b;display:flex;align-items:center;justify-content:center}.ok b{display:block;font-size:18px}.ok span{font-size:14px;color:#c6e8d4}
+.wait{color:var(--ink)}
 .link{display:block;margin:14px auto 0;background:none;border:0;color:var(--accent);font:15px -apple-system,'Segoe UI',sans-serif;text-decoration:underline}
 </style></head><body>
 <div class='top'><div class='logo'><svg viewBox='0 0 64 64' aria-hidden='true'><rect width='64' height='64' rx='15' fill='#2f6fe6'/><g fill='none' stroke='#fff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'><path d='M15 25h30M37 17l8 8-8 8'/><path d='M49 41H19M27 33l-8 8 8 8' opacity='.7'/></g></svg>plonk</div></div>
 
 <h1>Set up plonk</h1>
 <p class='muted'>Connected to {{NAME}}.</p>
+<div class='ok' id='ok' hidden><i><svg width='18' height='18' viewBox='0 0 12 12' fill='none' stroke='#fff' stroke-width='1.8' aria-hidden='true'><path d='M2.5 6.5l2.5 2.5 4.5-5.5'/></svg></i><div><b>It works</b><span>Your PC got the screenshot at <em id='at'></em>. You can close this page.</span></div></div>
 
 <ol class='steps'>
 <li id='s1'><h2>Add plonk</h2>
@@ -670,7 +763,7 @@ textarea{width:100%;margin-top:22px;background:var(--surface);color:var(--ink);b
 <p class='tip'>Paste in the <b>Text</b> box. Tap the arrow by <b>Screenshot</b>, turn on <b>Automation</b>.</p></li>
 
 <li id='s4'><h2>Take a screenshot</h2>
-<p class='tip'>It pops up on the PC. Tap <b>Always Allow</b> if asked.</p></li>
+<p class='tip'>It pops up on the PC. Tap <b>Always Allow</b> if asked. <span class='wait' id='wait'>Waiting for your PC...</span></p></li>
 </ol>
 <p class='tip'>Step 3 says not found? You have two plonks: delete one. PC to iPhone: copy on the PC, say <b>Hey Siri, plonk</b>.</p>
 <textarea id='c' readonly hidden>{{CODE}}</textarea>
@@ -686,6 +779,23 @@ textarea{width:100%;margin-top:22px;background:var(--surface);color:var(--ink);b
     function fallback(){var x=document.createElement('textarea');x.value=t.value;x.setAttribute('style','position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px');document.body.appendChild(x);x.focus();x.select();x.setSelectionRange(0,x.value.length);try{document.execCommand('copy')}catch(e){}x.blur();document.body.removeChild(x);done()}
     if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.value).then(done,fallback)}else{fallback()}
   }
+  // Ask the PC every two seconds whether the first screenshot has landed, for up to 15 minutes.
+  var since='{{NOW}}',tries=0,q=location.search?location.search+'&':'?';
+  function poll(){
+    if(++tries>450)return;
+    fetch('status'+q+'since='+since,{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+      if(d&&d.got){
+        document.getElementById('at').textContent=d.at;
+        document.getElementById('ok').hidden=false;
+        var w=document.getElementById('wait');if(w)w.textContent='';
+        ['s1','s2','s3','s4'].forEach(mark);
+        window.scrollTo(0,0);
+        return;
+      }
+      setTimeout(poll,2000);
+    },function(){setTimeout(poll,4000)});
+  }
+  setTimeout(poll,2000);
   document.addEventListener('click',function(e){
     var b=e.target.closest('button,a');if(!b)return;
     if(b.hasAttribute('data-copy'))copy(b);

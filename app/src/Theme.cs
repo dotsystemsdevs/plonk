@@ -22,7 +22,8 @@ namespace Plonk
         public static readonly Color AccentHover = Hex("#4080f2");
 
         public const string IcClose = "", IcDelete = "", IcQr = "", IcCheck = "",
-            IcOpen = "", IcPhone = "", IcFile = "", IcPin = "";
+            IcOpen = "", IcPhone = "", IcFile = "", IcPin = "",
+            IcPaste = "\uE77F", IcOpenFile = "\uE8E5", IcSearch = "\uE721", IcLink = "\uE71B";
 
         private static readonly string text, semi, display, icons;
 
@@ -42,7 +43,23 @@ namespace Plonk
 
         public static Color Hex(string h) { return ColorTranslator.FromHtml(h); }
 
+        // One web address and nothing else, so a card can offer Open in browser.
+        public static bool IsLink(string t)
+        {
+            if (t == null) return false;
+            t = t.Trim();
+            if (t.Length < 8 || t.Length > 2000 || t.IndexOfAny(new char[] { ' ', '\n', '\r', '\t' }) >= 0) return false;
+            Uri u;
+            return Uri.TryCreate(t, UriKind.Absolute, out u) && (u.Scheme == "http" || u.Scheme == "https");
+        }
+
+        public static void OpenLink(string t)
+        {
+            try { if (IsLink(t)) System.Diagnostics.Process.Start(t.Trim()); } catch (Exception) { }
+        }
+
         public static Font Text(float px) { return new Font(text, px, FontStyle.Regular, GraphicsUnit.Pixel); }
+        public static Font Underlined(float px) { return new Font(text, px, FontStyle.Underline, GraphicsUnit.Pixel); }
         public static Font Semi(float px) { return new Font(semi, px, FontStyle.Regular, GraphicsUnit.Pixel); }
         public static Font Display(float px) { return new Font(display, px, FontStyle.Regular, GraphicsUnit.Pixel); }
         public static Font Icons(float px) { return new Font(icons, px, FontStyle.Regular, GraphicsUnit.Pixel); }
@@ -172,6 +189,68 @@ namespace Plonk
         {
             e.ArrowColor = Theme.Muted;
             base.OnRenderArrow(e);
+        }
+    }
+
+    // A filled button with an optional glyph: the accent for the one main action, grey for the rest.
+    internal sealed class PillButton : Control
+    {
+        private readonly string glyph;
+        private readonly bool primary;
+        private readonly float s;
+        private bool hover, press;
+
+        public PillButton(string text, string glyph, bool primary, float s)
+        {
+            Text = text;
+            this.glyph = glyph;
+            this.primary = primary;
+            this.s = s;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
+            Cursor = Cursors.Hand;
+            BackColor = Theme.Bg;
+            AccessibleName = text;
+            AccessibleRole = AccessibleRole.PushButton;
+            TabStop = true;
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); hover = true; Invalidate(); }
+        protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hover = false; press = false; Invalidate(); }
+        protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); press = true; Invalidate(); }
+        protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); press = false; Invalidate(); }
+        protected override void OnKeyUp(KeyEventArgs e) { base.OnKeyUp(e); if (e.KeyCode == Keys.Space || e.KeyCode == Keys.Enter) OnClick(EventArgs.Empty); }
+        protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
+        protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.Clear(BackColor);
+            Theme.Prepare(g);
+            g.ScaleTransform(s, s);
+            float w = Width / s, h = Height / s;
+            Color fill = primary ? (hover ? Theme.AccentHover : Theme.Accent) : (hover ? Theme.SurfaceHover : Theme.Surface);
+            if (press) fill = primary ? Theme.Accent : Theme.Surface;
+            using (GraphicsPath p = Art.RoundRect(0.5f, 0.5f, w - 1, h - 1, 6))
+            {
+                using (Brush b = new SolidBrush(fill)) g.FillPath(b, p);
+                if (Focused) using (Pen fp = new Pen(Theme.Ink, 1.5f)) g.DrawPath(fp, p);
+            }
+            Color ink = primary ? Color.White : Theme.Ink;
+            using (Font tf = Theme.Semi(13.5f))
+            using (Font gf = Theme.Icons(14))
+            {
+                float tw = g.MeasureString(Text, tf).Width;
+                float gw = glyph != null ? 22 : 0;
+                float x = (w - tw - gw) / 2;
+                if (glyph != null) Theme.Centered(g, glyph, gf, ink, new RectangleF(x, 1, 16, h));
+                using (Brush b = new SolidBrush(ink))
+                using (StringFormat sf = new StringFormat())
+                {
+                    sf.LineAlignment = StringAlignment.Center;
+                    g.DrawString(Text, tf, b, new RectangleF(x + gw, 0, tw + 4, h), sf);
+                }
+            }
         }
     }
 

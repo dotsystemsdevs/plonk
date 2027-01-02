@@ -145,6 +145,8 @@ namespace Plonk
         [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
         [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h);
         [DllImport("user32.dll")] public static extern bool ReleaseCapture();
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SendMessageW")] public static extern IntPtr SendMessageText(IntPtr hwnd, int msg, IntPtr w, string l);
+        [DllImport("shell32.dll")] public static extern int SHQueryUserNotificationState(out int state);
         [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr w, IntPtr l);
         [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
     }
@@ -205,9 +207,13 @@ namespace Plonk
             server.Arrived = delegate(RecentItem item, string title)
             {
                 RecentItem it = item;
+                // Full-screen apps, presentations and Windows quiet time: it is on the clipboard and in
+                // the history already, so skip the card.
+                if (Quiet()) return;
                 ToastForm.ShowFor(it, title, delegate { CopyAgain(it, false); });
             };
             History.Load();
+            Status.Load();
             server.Sent = delegate(RecentItem item) { History.Add(item); };
             server.Recent = delegate(RecentItem item)
             {
@@ -269,7 +275,8 @@ namespace Plonk
             string exe = Path.GetFullPath(Application.ExecutablePath);
             Thread t = new Thread(delegate ()
             {
-                if (!Firewall.Blocks(exe)) return;
+                if (!Firewall.Blocks(exe)) { Status.Firewall = 1; return; }
+                Status.Firewall = 2;
                 PlonkServer.Note("Windows Firewall blocks " + exe);
                 try
                 {
@@ -287,6 +294,17 @@ namespace Plonk
         }
 
         private bool firewallBlocked;
+
+        private static bool Quiet()
+        {
+            try
+            {
+                int st;
+                if (Native.SHQueryUserNotificationState(out st) != 0) return false;
+                return st == 2 || st == 3 || st == 4 || st == 6; // busy, full-screen game, presentation, quiet time
+            }
+            catch (Exception) { return false; }
+        }
 
         private static void OpenFirewall()
         {

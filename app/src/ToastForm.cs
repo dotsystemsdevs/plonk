@@ -31,6 +31,7 @@ namespace Plonk
         private bool dragging, rounded;
         private Point downAt;
         private bool down;
+        private readonly bool link;   // a lone web address: Open in browser is the main action
 
         public static void ShowFor(RecentItem item, string title, Action copy)
         {
@@ -44,7 +45,8 @@ namespace Plonk
         {
             this.item = item;
             this.copy = copy;
-            this.title = title;
+            link = item.Kind == "text" && Theme.IsLink(item.Text);
+            this.title = link ? "Link from iPhone" : title;
             copiedAt = DateTime.Now; // it is on the clipboard already when the card appears
             if (item.Kind == "image")
             {
@@ -58,10 +60,11 @@ namespace Plonk
             float y = Pad + 20 + 12;
             mediaRect = new RectangleF(Pad, y, W - 2 * Pad, mediaH);
             y += mediaH + 10 + 18 + 12;
-            bool canOpen = item.Kind != "text";
+            bool canOpen = item.Kind != "text" || link;
             float bw = canOpen ? (W - 2 * Pad - 8) / 2 : W - 2 * Pad;
-            copyRect = new RectangleF(Pad, y, bw, BtnH);
-            openRect = canOpen ? new RectangleF(Pad + bw + 8, y, bw, BtnH) : RectangleF.Empty;
+            RectangleF leftBtn = new RectangleF(Pad, y, bw, BtnH), rightBtn = new RectangleF(Pad + bw + 8, y, bw, BtnH);
+            copyRect = link ? rightBtn : leftBtn;
+            openRect = !canOpen ? RectangleF.Empty : link ? leftBtn : rightBtn;
             closeRect = new RectangleF(W - Pad - 26, Pad - 4, 28, 28);
             float h = y + BtnH + Pad + 2;
 
@@ -118,7 +121,7 @@ namespace Plonk
             if (closeRect.Contains(q)) return "close";
             if (copyRect.Contains(q)) return "copy";
             if (!openRect.IsEmpty && openRect.Contains(q)) return "open";
-            if (mediaRect.Contains(q) && item.Kind != "text") return "media";
+            if (mediaRect.Contains(q) && (item.Kind != "text" || link)) return "media";
             return "";
         }
 
@@ -164,6 +167,7 @@ namespace Plonk
 
         private void Open()
         {
+            if (link) { Theme.OpenLink(item.Text); Close(); return; }
             try { if (File.Exists(item.Path)) Process.Start(item.Path); } catch (Exception) { }
             Close();
         }
@@ -231,7 +235,7 @@ namespace Plonk
                     string t = item.Kind == "text" ? (item.Text ?? "") : (item.Label ?? "");
                     if (t.Length > 160) t = t.Substring(0, 160) + "...";
                     using (Font bf = Theme.Text(14))
-                    using (Brush ink = new SolidBrush(Theme.Ink))
+                    using (Brush ink = new SolidBrush(link ? Theme.Hex("#8fb3ff") : Theme.Ink))
                     using (StringFormat lf = new StringFormat())
                     {
                         lf.Trimming = StringTrimming.EllipsisWord;
@@ -244,7 +248,7 @@ namespace Plonk
             // Status line.
             bool fresh = (DateTime.Now - copiedAt).TotalMilliseconds < 1600;
             float ly = mediaRect.Bottom + 10;
-            string hint = item.Kind == "text" ? "On your clipboard. Ctrl+V to paste." : "On your clipboard. Ctrl+V, or drag it into any app.";
+            string hint = link ? "On your clipboard too." : item.Kind == "text" ? "On your clipboard. Ctrl+V to paste." : "On your clipboard. Ctrl+V, or drag it into any app.";
             using (Font ic = Theme.Icons(11))
             using (Font sf = Theme.Text(12.5f))
             using (Brush ok = new SolidBrush(fresh ? Theme.Ink : Theme.Muted))
@@ -255,8 +259,8 @@ namespace Plonk
             }
 
             // Buttons: Copy is the one thing you came for, Open is there if you want it.
-            Button(g, copyRect, fresh ? "Copied" : "Copy", true, hover == "copy");
-            if (!openRect.IsEmpty) Button(g, openRect, "Open", false, hover == "open");
+            Button(g, copyRect, fresh ? "Copied" : "Copy", !link, hover == "copy");
+            if (!openRect.IsEmpty) Button(g, openRect, link ? "Open in browser" : "Open", link, hover == "open");
 
             // Time left, as a thin accent line that shrinks from the right.
             float frac = Math.Max(0, Math.Min(1, left / (float)LifeMs));
