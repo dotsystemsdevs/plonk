@@ -37,9 +37,19 @@ plonk is the missing AirDrop for iPhone and Windows. One shortcut does both ways
 | | |
 | --- | --- |
 | **iPhone to PC** | Take a screenshot and run plonk (Siri, Back Tap or the Shortcuts app). It is copied on the PC. Press Ctrl+V anywhere. |
-| **PC to iPhone** | Copy anything on the PC (text, a link, an image). Run plonk. It is on your phone's clipboard. |
+| **PC to iPhone** | Copy anything on the PC (text, a link, an image), or type it or drop a file in the plonk window. Run plonk. It is on your phone. |
 | **Private** | Everything goes straight over your own wifi. Nothing is uploaded, there is no account and no telemetry. |
-| **Tiny** | One 64 KB exe that sits next to the clock. Built with the C# compiler that already ships with Windows. |
+| **Tiny** | One small exe (about 130 KB) that sits next to the clock. Built with the C# compiler that already ships with Windows. |
+
+## Inside
+
+<p align="center">
+  <img src="docs/inside/pair.png" width="250" alt="Pairing: a QR code and a checklist that ticks itself off">
+  <img src="docs/inside/history.png" width="250" alt="The history: screenshots, links and messages as a chat">
+  <img src="docs/inside/link.png" width="250" alt="A card for a link from the iPhone, with Open in browser">
+</p>
+
+Click the plonk icon by the clock (or press Ctrl+Alt+P) to open the history. With no iPhone yet it shows the QR code and a checklist that follows along while you pair. After that it is a chat: screenshots and links from the iPhone on the left, what you send from the PC on the right. Type, paste or drop a file to send; it waits on the PC until the iPhone asks.
 
 ## Install
 
@@ -112,6 +122,7 @@ It compiles with `csc.exe` from .NET Framework 4.8, which ships with Windows, an
 
 - [x] Windows tray app, iPhone to PC and PC to iPhone
 - [x] One shortcut, installed from the setup page
+- [x] History as a chat, send from the PC, pairing that follows along
 - [ ] Send copied text and links from the iPhone, not only screenshots
 - [ ] LocalSend protocol support
 - [ ] Signed release

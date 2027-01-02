@@ -4,6 +4,9 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Removed
+- Search in the history. It was one more button for a list of at most 100 items.
+
 ## [0.1.4] - 2027-01-02
 
 ### Added

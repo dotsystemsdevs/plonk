@@ -116,13 +116,11 @@ namespace Plonk
         private readonly Action<RecentItem> copy;
         private readonly float s;
         private readonly Action changed;
-        private readonly TextBox search;
         private readonly TextBox box;
         private readonly Panel composer;
         private readonly PairView pairView;
         private bool pairing;
         internal static bool DraggingOut;   // a bubble is being dragged out: not a drop to send
-        private readonly Panel searchBar;
         private readonly DropZone drop;
         private readonly Timer tick = new Timer();
 
@@ -212,8 +210,6 @@ namespace Plonk
             IconButton closeBtn = new IconButton(Theme.IcClose, "Close (Esc)", s);
             IconButton clearBtn = new IconButton(Theme.IcDelete, "Clear history", s);
             IconButton pairBtn = new IconButton(Theme.IcQr, "Pair an iPhone", s);
-            IconButton findBtn = new IconButton(Theme.IcSearch, "Search (Ctrl+F)", s);
-            findBtn.Click += delegate { ToggleSearch(); };
             closeBtn.Click += delegate { Close(); };
             pairBtn.Click += delegate { SetPairing(!pairing); };
             clearBtn.Click += delegate
@@ -228,14 +224,12 @@ namespace Plonk
             head.Controls.Add(closeBtn);
             head.Controls.Add(clearBtn);
             head.Controls.Add(pairBtn);
-            head.Controls.Add(findBtn);
             head.Resize += delegate
             {
                 int y = (head.Height - closeBtn.Height) / 2;
                 closeBtn.Location = new Point(head.Width - closeBtn.Width - S(10), y);
                 clearBtn.Location = new Point(closeBtn.Left - clearBtn.Width - S(2), y);
                 pairBtn.Location = new Point(clearBtn.Left - pairBtn.Width - S(2), y);
-                findBtn.Location = new Point(pairBtn.Left - findBtn.Width - S(2), y);
             };
             // Drag the header to move it, like any window. Once moved it stays open and remembers the spot.
             head.MouseDown += delegate(object o, MouseEventArgs e)
@@ -322,33 +316,6 @@ namespace Plonk
             };
             Shown += delegate { box.Focus(); ScrollToEnd(); };
 
-            searchBar = new Panel();
-            searchBar.Dock = DockStyle.Top;
-            searchBar.Height = S(46);
-            searchBar.BackColor = Theme.Bg;
-            searchBar.Paint += delegate(object o, PaintEventArgs e)
-            {
-                Graphics g = e.Graphics;
-                Theme.Prepare(g);
-                g.ScaleTransform(s, s);
-                using (GraphicsPath sp = Art.RoundRect(16, 4, searchBar.Width / s - 32, 34, 6))
-                using (Brush b = new SolidBrush(Theme.Hex("#26262b"))) g.FillPath(b, sp);
-                using (Font ic = Theme.Icons(13)) Theme.Centered(g, Theme.IcSearch, ic, Theme.Muted, new RectangleF(24, 4, 18, 34));
-            };
-            search = new TextBox();
-            search.BorderStyle = BorderStyle.None;
-            search.BackColor = Theme.Hex("#26262b");
-            search.ForeColor = Theme.Ink;
-            search.Font = Theme.Text(13.5f);
-            searchBar.Controls.Add(search);
-            searchBar.Resize += delegate { search.SetBounds(S(48), S(12), searchBar.Width - S(72), S(20)); };
-            search.HandleCreated += delegate { Native.SendMessageText(search.Handle, 0x1501, (IntPtr)1, "Search history"); };
-            search.TextChanged += delegate { Rebuild(); };
-            search.KeyDown += delegate(object o, KeyEventArgs e)
-            {
-                if (e.KeyCode == Keys.Escape) { e.SuppressKeyPress = true; e.Handled = true; ToggleSearch(); }
-            };
-
             drop = new DropZone(s);
             drop.Dock = DockStyle.Fill;
             drop.Visible = false;
@@ -384,11 +351,10 @@ namespace Plonk
             Controls.Add(pairView);
             Controls.Add(list);
             Controls.Add(empty);
-            Controls.Add(searchBar);
             Controls.Add(composer);
             Controls.Add(head);
             AllowDrop = true;
-            foreach (Control c in new Control[] { this, list, empty, head, composer, searchBar, attach, send, pairView }) Dropable(c);
+            foreach (Control c in new Control[] { this, list, empty, head, composer, attach, send, pairView }) Dropable(c);
 
             tick.Interval = 20000;
             tick.Tick += delegate { head.Invalidate(); };
@@ -410,7 +376,7 @@ namespace Plonk
             if (on) { pairView.CanSkip = Status.LastSeen > 0 || History.Items.Count > 0; pairView.Restart(); }
             pairView.Visible = on;
             composer.Visible = !on;
-            if (on) { searchBar.Visible = false; list.Visible = false; empty.Visible = false; pairView.BringToFront(); }
+            if (on) { list.Visible = false; empty.Visible = false; pairView.BringToFront(); }
             else { Rebuild(); box.Focus(); }
         }
 
@@ -452,15 +418,7 @@ namespace Plonk
             list.Controls.Clear();
             foreach (Control c in old) c.Dispose();
             DateTime day = DateTime.MinValue;
-            string q = search.Text.Trim();
-            List<RecentItem> hits = new List<RecentItem>();
-            foreach (RecentItem it in History.Items)
-            {
-                if (q.Length > 0 && (it.Text ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0
-                    && (it.Label ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                hits.Add(it);
-            }
-            int shown = hits.Count;
+            List<RecentItem> hits = new List<RecentItem>(History.Items);
             for (int i = 0; i < hits.Count; i++)
             {
                 RecentItem it = hits[i];
@@ -484,9 +442,7 @@ namespace Plonk
                 }
                 else list.Controls.Add(new Bubble(it, s, copy, compact));
             }
-            if (shown == 0 && q.Length > 0) list.Controls.Add(new DayLabel("Nothing matches \"" + q + "\"", s));
             foreach (Control c in list.Controls) Dropable(c);
-            searchBar.Visible = !pairing && (searchOpen || q.Length > 0);
             empty.Visible = !pairing && History.Items.Count == 0;
             list.Visible = !pairing && History.Items.Count > 0;
             list.ResumeLayout();
@@ -505,8 +461,6 @@ namespace Plonk
             Layout2();
         }
 
-        private bool searchOpen;
-
         // Text lands in the message box; a picture or files cannot sit there, so they go straight to the iPhone.
         private void PasteInto()
         {
@@ -516,24 +470,14 @@ namespace Plonk
             else box.Paste();
         }
 
-        private void ToggleSearch()
-        {
-            searchOpen = !searchOpen;
-            if (!searchOpen && search.Text.Length > 0) search.Text = "";
-            searchBar.Visible = searchOpen;
-            if (searchOpen) search.Focus(); else box.Focus();
-        }
-
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
-            if (keyData == Keys.Escape && searchOpen) { ToggleSearch(); return true; }
-            if (keyData == (Keys.Control | Keys.V) && !pairing && !box.Focused && !search.Focused)
+            if (keyData == (Keys.Control | Keys.V) && !pairing && !box.Focused)
             {
                 box.Focus();
                 PasteInto();
                 return true;
             }
-            if (keyData == (Keys.Control | Keys.F)) { if (!searchOpen) ToggleSearch(); else search.Focus(); return true; }
             return base.ProcessCmdKey(ref msg, keyData);
         }
 

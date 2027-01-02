@@ -537,6 +537,13 @@
   @media (max-width: 720px) { h1 { font-size: 34px; } .lede { font-size: 16px; } }
   .keys { right: auto; left: 50%; bottom: -52px; margin-left: -48px; }
   main { justify-content: center; }
+  /* ---------- Inside plonk: real renders of the PC app ---------- */
+  .inside { display: flex; gap: 28px; justify-content: center; align-items: flex-start; flex-wrap: wrap; margin-top: 36px; }
+  .inside figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .inside img { display: block; width: 300px; height: auto; border-radius: 10px; border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+  .inside figure.card img { width: 300px; }
+  .inside figcaption { color: var(--muted); font-size: 15px; max-width: 30ch; text-wrap: balance; }
+  .inside figcaption b { color: var(--ink); font-weight: 600; display: block; }
 </style>
 </head>
 <body>
@@ -662,6 +669,14 @@
       <li><div><h3><span class="n">2</span>Scan</h3><p>and tap Add plonk</p></div></li>
       <li><div><h3><span class="n">3</span>Plonk</h3><p>Hey Siri, or tap the back</p></div></li>
     </ol>
+
+    <h2 class="section">Inside plonk</h2>
+    <p class="section-lede">It lives by the clock. One click opens it.</p>
+    <div class="inside">
+      <figure><img src="inside/pair.png" alt="The plonk window with a QR code and a checklist that ticks itself off while you pair" width="380" height="580" loading="lazy"><figcaption><b>Pair in a minute</b>Scan the code. The list ticks itself off as you go.</figcaption></figure>
+      <figure><img src="inside/history.png" alt="The plonk history: screenshots from the iPhone in an album, a link, and messages sent from the PC" width="380" height="580" loading="lazy"><figcaption><b>Everything in one chat</b>Type or drop a file to send. It waits until the iPhone asks.</figcaption></figure>
+      <figure class="card"><img src="inside/link.png" alt="A card bottom right: Link from iPhone, with Open in browser and Copy" width="360" height="214" loading="lazy"><figcaption><b>Links open in one click</b>A card in the corner, and it is on your clipboard too.</figcaption></figure>
+    </div>
 
     </main>
 
