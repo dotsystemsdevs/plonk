@@ -4,6 +4,15 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Added
+- plonk has its own icon in the exe, so Start, the taskbar and Explorer show the plonk mark. Pin it to the taskbar: a click opens the history.
+- Send from the PC: Send clipboard and Send a file in the history, or drop files anywhere on it. They wait on the PC until the iPhone asks (Hey Siri, plonk) and then show as Delivered.
+- The history shows when the iPhone was last seen and how many items are waiting for it.
+- Links from the iPhone get their own card with Open in browser, and open with a double-click in the history.
+- Search in the history once it holds a few items.
+- Quiet mode: no arrival card while Windows is in Do not disturb, a game or a presentation. It still lands on the clipboard and in the history.
+- Live setup: the pairing window ticks off firewall, setup page opened and first screenshot as they happen, and the setup page on the iPhone shows It works the moment the PC gets the first screenshot.
+
 ### Changed
 - New look on the PC, in line with Windows 11: Segoe UI Variable and the system icons, smooth corners drawn by Windows, dark menus, and the plonk blue as the only accent.
 - History: icon buttons for Pair, Clear and Close, Today and Yesterday between the days, chat bubbles with a tail corner, and a short slide-in when it opens.
