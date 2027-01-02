@@ -567,6 +567,38 @@
     .inside figcaption { font-size: 12.5px; }
     footer { padding: 10px 0 12px; }
   }
+  /* ---------- The scene: real plonk on a Windows desktop, a drawn iPhone ---------- */
+  .scene { position: relative; width: 100%; max-width: 600px; aspect-ratio: 1.5; container-type: size; margin: 32px auto 0; --t: 9s; }
+  .desk { position: absolute; right: 0; top: 0; width: 108cqh; height: 100cqh; border-radius: 2.4cqh; overflow: hidden; border: 1px solid #23252d;
+          background: radial-gradient(70cqh 60cqh at 70% 30%, #1d2a44 0%, transparent 70%), linear-gradient(160deg, #121723, #0a0c12); }
+  .hist { position: absolute; right: 4cqh; bottom: 11cqh; height: 78cqh; width: auto; border-radius: 1.2cqh; box-shadow: 0 2cqh 5cqh rgba(0,0,0,.5); }
+  .hist.after { animation: after var(--t) infinite; }
+  .card { position: absolute; right: 3cqh; bottom: 11.5cqh; width: 52cqh; height: auto; border-radius: 1.2cqh; box-shadow: 0 2cqh 6cqh rgba(0,0,0,.6); animation: card var(--t) infinite; }
+  .tb { position: absolute; left: 0; right: 0; bottom: 0; height: 8cqh; background: rgba(26,27,32,.97); border-top: 1px solid #2a2b31; display: flex; align-items: center; justify-content: center; }
+  .tb .win { width: 3.2cqh; height: 3.2cqh; background: linear-gradient(90deg, transparent 46%, rgba(26,27,32,.97) 46% 54%, transparent 54%), linear-gradient(0deg, transparent 46%, rgba(26,27,32,.97) 46% 54%, transparent 54%), #4c9bff; border-radius: .3cqh; }
+  .tb .tray { position: absolute; right: 2.4cqh; display: flex; align-items: center; gap: 1.6cqh; font-size: 1.7cqh; line-height: 1.25; text-align: right; color: #e6e6ea; }
+  .tb .pico { width: 2.6cqh; height: 2.6cqh; border-radius: .6cqh; background: url(icon.svg) center/cover no-repeat; }
+  .phone { position: absolute; left: 0; bottom: 3cqh; height: 82cqh; aspect-ratio: 0.482; padding: 1.1cqh; border-radius: 6.2cqh; background: #1b1b1f; box-shadow: 0 0 0 .35cqh #3a3a40, 0 3cqh 7cqh rgba(0,0,0,.55); z-index: 2; }
+  .scr { position: relative; width: 100%; height: 100%; border-radius: 5.2cqh; overflow: hidden; background: #0f0f12; }
+  .scr img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .isl { position: absolute; top: 1.5cqh; left: 50%; width: 10cqh; height: 3cqh; margin-left: -5cqh; border-radius: 2cqh; background: #000; }
+  .flash2 { position: absolute; inset: 0; background: #fff; opacity: 0; animation: flash2 var(--t) infinite; }
+  .hint { position: absolute; left: 1cqh; top: 3cqh; display: flex; align-items: center; gap: 1.2cqh; padding: 1cqh 1.8cqh; border-radius: 3cqh; background: #1f1f24; border: 1px solid #2e2e35; font-size: 2.1cqh; color: #e6e6ea; white-space: nowrap; animation: hint var(--t) infinite; z-index: 3; }
+  .dot2 { width: 1.4cqh; height: 1.4cqh; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 .6cqh rgba(76,141,255,.25); }
+  .fly2 { position: absolute; left: 12cqh; top: 30cqh; width: 14cqh; height: auto; border-radius: 1.4cqh; opacity: 0; z-index: 4; box-shadow: 0 1cqh 3cqh rgba(0,0,0,.5); animation: fly2 var(--t) infinite; }
+  @keyframes hint { 0%, 6% { opacity: 0; transform: translateY(.8cqh); } 10%, 24% { opacity: 1; transform: none; } 30%, 100% { opacity: 0; } }
+  @keyframes flash2 { 0%, 24% { opacity: 0; } 25.5% { opacity: .85; } 31%, 100% { opacity: 0; } }
+  @keyframes fly2 { 0%, 26% { opacity: 0; transform: none; } 27% { opacity: 1; transform: none; } 36% { opacity: 1; transform: translate(98cqh, 30cqh) scale(.45); } 38%, 100% { opacity: 0; transform: translate(98cqh, 30cqh) scale(.45); } }
+  @keyframes card { 0%, 35% { transform: translateX(120%); } 39%, 64% { transform: none; } 70%, 100% { transform: translateX(120%); } }
+  @keyframes after { 0%, 37% { opacity: 0; } 40%, 95% { opacity: 1; } 99%, 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .hist.after, .card, .hint, .flash2, .fly2 { animation: none; }
+    .hist.after { opacity: 1; }
+    .fly2, .flash2 { opacity: 0; }
+  }
+  @media (min-width: 960px) and (min-height: 560px) {
+    .scene { width: auto; max-width: none; height: min(600px, calc(100vh - 160px)); margin: 0 auto; }
+  }
 </style>
 </head>
 <body>
@@ -591,113 +623,17 @@
     </ol>
       </div>
       <div class="visual">
-    <div class="demos" data-mode="a">
-<!-- Scene A: screenshot from phone to PC -->
-    <div class="demo" aria-label="A screenshot taken on the iPhone appears on the PC, ready to paste">
-      <div class="fit"><div class="stage">
-        <div class="iphone"><div class="bezel"><div class="screen-ios">
-          <div class="island"></div>
-          
-          <div class="dapp"><div class="d-h">Checkout</div><div class="d-row"><em></em><span>Running shoes<small>Size 39</small></span><b>$24</b></div><div class="d-row"><em class="e2"></em><span>Water bottle<small>0.75 l</small></span><b>$12</b></div><div class="d-tot"><span>Total</span><b>$36</b></div><div class="d-btn">Pay $36</div></div>
-          <div class="flash"></div>
-          <div class="thumb"><div class="mini dk"><i></i><b></b><b></b><u></u></div></div>
-          <div class="home-ind"></div>
-        </div></div></div>
-
-        <div class="tap"><div class="dots"><i></i><i></i></div>Double-tap the back</div>
-        <div class="fly"><div class="mini dk"><i></i><b></b><b></b><u></u></div></div>
-
-        <div class="laptop">
-          <div class="lid"><div class="screen-win">
-            <div class="window">
-              <div class="titlebar"><span>CartList.tsx - my-app</span><span class="ctl"><i>&#9472;</i><i>&#9633;</i><i>&#10005;</i></span></div>
-              <div class="ide">
-                <div class="code">
-                  <div><span class="ln">38</span><span class="k">export function</span> <span class="f">CartList</span>({ items }) {</div>
-                  <div><span class="ln">39</span>&nbsp;&nbsp;<span class="k">const</span> total = useTotal(items)</div>
-                  <div><span class="ln">40</span></div>
-                  <div><span class="ln">41</span>&nbsp;&nbsp;<span class="k">const</span> rows = items</div>
-                  <div><span class="ln">42</span>&nbsp;&nbsp;&nbsp;&nbsp;.<span class="f">map</span>(item =&gt; (</div>
-                  <div><span class="ln">43</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="t">Row</span> key={item.id} /&gt;</div>
-                  <div><span class="ln">44</span>&nbsp;&nbsp;&nbsp;&nbsp;))</div>
-                  <div><span class="ln">45</span>&nbsp;&nbsp;<span class="k">return</span> &lt;<span class="t">List</span>&gt;{rows}&lt;/<span class="t">List</span>&gt;</div>
-                  <div><span class="ln">46</span>}</div>
-                </div>
-                <div class="chat">
-                  <div class="chat-h">Chat</div>
-                  <div class="msg">Make this screen look cleaner</div>
-                  <div class="pasted"><div class="mini dk"><i></i><b></b><b></b><u></u></div></div>
-                  <div class="input"><span class="caret"></span></div>
-                </div>
-              </div>
-            </div>
-            <div class="toast">
-              <div class="hd"><span class="plonk-ico"></span>plonk</div>
-              <div class="bd">
-                <div class="tn"><div class="mini dk"><i></i><b></b><b></b><u></u></div></div>
-                <div><b>Screenshot from iPhone</b><span>Copied. Paste with Ctrl+V</span></div>
-              </div>
-            </div>
-            <div class="taskbar">
-              <span class="ico w"></span><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></span><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="#f0c24a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="#8ab4ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg></span><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-6-6-6M12 19h8"/></svg></span>
-              <div class="tray"><span class="plonk-ico"></span><span>14:02<br>30/12/2026</span></div>
-            </div>
-          </div></div>
-          <div class="base"></div>
-          <div class="keys"><kbd>Ctrl</kbd>+<kbd>V</kbd></div>
-        </div>
-      </div></div>
-    </div>
-
-    <div class="demo b" aria-label="A link copied on the PC opens in Safari on the iPhone">
-      <div class="fit"><div class="stage">
-        <div class="laptop">
-          <div class="lid"><div class="screen-win">
-            <div class="window">
-              <div class="titlebar"><span>Terminal</span><span class="ctl"><i>&#9472;</i><i>&#9633;</i><i>&#10005;</i></span></div>
-              <div class="term">
-                <div><span class="pr">~/my-app</span> $ npm run dev</div>
-                <div class="dim">&gt; my-app@0.4.0 dev</div>
-                <div class="dim">&gt; vite --host</div>
-                <div>&nbsp;</div>
-                <div>&nbsp;&nbsp;<span class="ok">VITE v6.2.0</span> ready in 412 ms</div>
-                <div>&nbsp;</div>
-                <div>&nbsp;&nbsp;Local:&nbsp;&nbsp;&nbsp;http://localhost:5173/</div>
-                <div>&nbsp;&nbsp;Network: <mark>http://192.168.0.12:5173/</mark></div>
-              </div>
-            </div>
-            <div class="taskbar">
-              <span class="ico w"></span><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></span><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="#f0c24a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="#8ab4ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg></span><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-6-6-6M12 19h8"/></svg></span>
-              <div class="tray"><span class="plonk-ico"></span><span>14:06<br>30/12/2026</span></div>
-            </div>
-          </div></div>
-          <div class="base"></div>
-          <div class="keys"><kbd>Ctrl</kbd>+<kbd>C</kbd></div>
-        </div>
-
-        <div class="tap"><div class="dots"><i></i><i></i></div>Double-tap the back</div>
-        <div class="flylink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>192.168.0.12:5173</div>
-
-        <div class="iphone"><div class="bezel"><div class="screen-ios">
-          <div class="lock"><div class="l-date">Wednesday 30 December</div><div class="l-time">14:06</div></div>
-          <div class="island"></div>
-          
-          <div class="banner"><span class="plonk-ico"></span><div><b>plonk</b><span>Link from your PC</span></div></div>
-          <div class="safari">
-            <div class="site"><div class="s-nav"><b>my-app</b><i></i></div><div class="s-h">Checkout</div><div class="s-item"><em></em><span><i></i><i></i></span><b>$24</b></div><div class="s-item"><em></em><span><i></i><i></i></span><b>$12</b></div><div class="s-btn">Pay $36</div></div>
-            <div class="bar">192.168.0.12</div>
+        <div class="scene" role="img" aria-label="A screenshot on the iPhone lands on the PC: a plonk card slides in by the clock and the picture shows up in the plonk history">
+          <div class="desk">
+            <img class="hist" src="inside/history-before.png" alt="" width="380" height="580">
+            <img class="hist after" src="inside/history-after.png" alt="" width="380" height="580">
+            <img class="card" src="inside/toast-shot.png" alt="" width="360" height="332">
+            <div class="tb"><span class="win"></span><span class="tray"><span class="pico"></span>14:02<br>02/01/2027</span></div>
           </div>
-          <div class="home-ind"></div>
-        </div></div></div>
-      </div></div>
-    </div>
-
-    </div>
-    <div class="inside">
-      <figure><img src="inside/pair.png" alt="The plonk window with a QR code and a checklist that ticks itself off while you pair" width="380" height="580" loading="lazy"><figcaption>Pair in a minute</figcaption></figure>
-      <figure><img src="inside/history.png" alt="The plonk history: screenshots from the iPhone in an album, a link, and messages sent from the PC" width="380" height="580" loading="lazy"><figcaption>Everything in one chat</figcaption></figure>
-      <figure class="card"><img src="inside/link.png" alt="A card bottom right: Link from iPhone, with Open in browser and Copy" width="360" height="214" loading="lazy"><figcaption>Links open in one click</figcaption></figure>
-    </div>
+          <div class="phone"><div class="scr"><img src="inside/phone-checkout.png" alt="" width="540" height="1170"><div class="isl"></div><div class="flash2"></div></div></div>
+          <div class="hint"><span class="dot2"></span>Double-tap the back</div>
+          <img class="fly2" src="inside/phone-checkout.png" alt="" width="540" height="1170">
+        </div>
       </div>
     </div>
     </main>
@@ -707,34 +643,6 @@
     <a href="https://github.com/dotsystemsdevs/plonk">github.com/dotsystemsdevs/plonk</a>
   </footer>
 
-<script>
-  (function () {
-    var box = document.querySelector('.demos'), btns = [], auto = true;
-    function show(m) {
-      box.dataset.mode = m;
-      [].forEach.call(btns, function (b) { b.setAttribute('aria-selected', b.dataset.m === m); });
-      fitAll();
-    }
-    btns.forEach(function (b) { b.addEventListener('click', function () { auto = false; show(b.dataset.m); }); });
-    setInterval(function () { if (auto) show(box.dataset.mode === 'a' ? 'b' : 'a'); }, 8000);
-  })();
 
-  // Scale the fixed-size demo stages to the available width.
-  function fitAll() { fit(); }
-  function fit() {
-    document.querySelectorAll('.fit').forEach(function (el) {
-      var s;
-      if (innerWidth >= 960 && innerHeight >= 560) {
-        // One screen: the demo and the app pictures share the height left after header and footer.
-        var ih = Math.max(120, Math.min(250, (innerHeight - 150) * 0.34));
-        document.documentElement.style.setProperty('--ih', ih + 'px');
-        s = Math.max(0.3, Math.min(0.7, el.clientWidth / 980, (innerHeight - 150 - ih - 60) / 560));
-      } else s = Math.max(0.3, Math.min(0.7, el.clientWidth / 980, (innerHeight - 430) / 560));
-      el.style.setProperty('--s', s);
-    });
-  }
-  addEventListener('resize', fit);
-  fit();
-</script>
 </body>
 </html>
