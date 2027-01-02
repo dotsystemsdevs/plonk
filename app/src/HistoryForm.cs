@@ -117,6 +117,7 @@ namespace Plonk
         private readonly float s;
         private readonly Action changed;
         private readonly TextBox search;
+        private readonly TextBox box;
         private readonly Panel searchBar;
         private readonly DropZone drop;
         private readonly Timer tick = new Timer();
@@ -203,6 +204,8 @@ namespace Plonk
             IconButton closeBtn = new IconButton(Theme.IcClose, "Close (Esc)", s);
             IconButton clearBtn = new IconButton(Theme.IcDelete, "Clear history", s);
             IconButton pairBtn = new IconButton(Theme.IcQr, "Pair an iPhone", s);
+            IconButton findBtn = new IconButton(Theme.IcSearch, "Search (Ctrl+F)", s);
+            findBtn.Click += delegate { ToggleSearch(); };
             closeBtn.Click += delegate { Close(); };
             pairBtn.Click += delegate { if (pair != null) pair(); };
             clearBtn.Click += delegate
@@ -217,12 +220,14 @@ namespace Plonk
             head.Controls.Add(closeBtn);
             head.Controls.Add(clearBtn);
             head.Controls.Add(pairBtn);
+            head.Controls.Add(findBtn);
             head.Resize += delegate
             {
                 int y = (head.Height - closeBtn.Height) / 2;
                 closeBtn.Location = new Point(head.Width - closeBtn.Width - S(10), y);
                 clearBtn.Location = new Point(closeBtn.Left - clearBtn.Width - S(2), y);
                 pairBtn.Location = new Point(clearBtn.Left - pairBtn.Width - S(2), y);
+                findBtn.Location = new Point(pairBtn.Left - findBtn.Width - S(2), y);
             };
             // Drag the header to move it, like any window. Once moved it stays open and remembers the spot.
             head.MouseDown += delegate(object o, MouseEventArgs e)
@@ -234,27 +239,66 @@ namespace Plonk
                 try { File.WriteAllText(PosFile, Location.X + "," + Location.Y); } catch (Exception) { }
             };
 
-            // Send from the PC: the clipboard or a file waits here until the iPhone asks for it.
-            Panel actions = new Panel();
-            actions.Dock = DockStyle.Top;
-            actions.Height = S(60);
-            actions.BackColor = Theme.Bg;
-            PillButton sendClip = new PillButton("Send clipboard", Theme.IcPaste, true, s);
-            PillButton sendFile = new PillButton("Send a file", Theme.IcOpenFile, false, s);
-            actions.Controls.Add(sendClip);
-            actions.Controls.Add(sendFile);
-            actions.Resize += delegate
+            // Send from the PC, like a chat: + for a file, type or paste in the box, Enter sends.
+            // Everything waits here until the iPhone asks for it.
+            Panel composer = new Panel();
+            composer.Dock = DockStyle.Bottom;
+            composer.Height = S(64);
+            composer.BackColor = Theme.Bg;
+            IconButton attach = new IconButton(Theme.IcAdd, "Send a file", s);
+            SendButton send = new SendButton(s);
+            box = new TextBox();
+            box.Multiline = true;
+            box.AcceptsReturn = false;
+            box.WordWrap = true;
+            box.BorderStyle = BorderStyle.None;
+            box.BackColor = Theme.Hex("#26262b");
+            box.ForeColor = Theme.Ink;
+            box.Font = Theme.Text(13.5f);
+            box.AccessibleName = "Message to your iPhone";
+            composer.Controls.Add(attach);
+            composer.Controls.Add(box);
+            composer.Controls.Add(send);
+            composer.Paint += delegate(object o, PaintEventArgs e)
             {
-                int gap = S(8), pad = S(16), w = (actions.Width - 2 * pad - gap) / 2, h = S(40);
-                sendClip.SetBounds(pad, S(6), w, h);
-                sendFile.SetBounds(pad + w + gap, S(6), w, h);
+                Graphics g = e.Graphics;
+                Theme.Prepare(g);
+                g.ScaleTransform(s, s);
+                float cw = composer.Width / s, ch = composer.Height / s;
+                using (Pen ln = new Pen(Theme.Line)) g.DrawLine(ln, 0, 0.5f, cw, 0.5f);
+                using (GraphicsPath fp = Art.RoundRect(54, 12, cw - 54 - 60, ch - 24, (ch - 24) / 2))
+                using (Brush fb = new SolidBrush(Theme.Hex("#26262b"))) g.FillPath(fb, fp);
             };
-            ToolTip note = new ToolTip();
-            sendClip.Click += delegate
+            composer.Resize += delegate
             {
-                if (PlonkServer.QueueClipboard() == null) note.Show("The clipboard is empty. Copy something first.", sendClip, 0, sendClip.Height + S(4), 2500);
+                int ch = composer.Height;
+                attach.Location = new Point(S(14), (ch - attach.Height) / 2);
+                send.Location = new Point(composer.Width - S(14) - send.Width, (ch - send.Height) / 2);
+                box.SetBounds(S(70), S(22), composer.Width - S(70) - S(76), S(22));
             };
-            sendFile.Click += delegate
+            box.HandleCreated += delegate { Native.SendMessageText(box.Handle, 0x1501, (IntPtr)1, "Message your iPhone"); };
+            box.TextChanged += delegate { send.Ready = box.Text.Trim().Length > 0; };
+            Action sendText = delegate
+            {
+                string t = box.Text.Trim();
+                if (t.Length == 0) return;
+                PlonkServer.QueueText(t);
+                box.Clear();
+                box.Focus();
+            };
+            send.Click += delegate { sendText(); };
+            box.KeyDown += delegate(object o, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter && !e.Shift) { e.SuppressKeyPress = true; sendText(); }
+                else if (e.Control && e.KeyCode == Keys.V)
+                {
+                    // A picture or files cannot sit in a text box: they go straight to the iPhone.
+                    bool rich = false;
+                    try { rich = !Clipboard.ContainsText() && (Clipboard.ContainsImage() || Clipboard.ContainsFileDropList()); } catch (Exception) { }
+                    if (rich) { e.SuppressKeyPress = true; PlonkServer.QueueClipboard(); }
+                }
+            };
+            attach.Click += delegate
             {
                 using (OpenFileDialog d = new OpenFileDialog())
                 {
@@ -266,6 +310,7 @@ namespace Plonk
                     Activate();
                 }
             };
+            Shown += delegate { box.Focus(); ScrollToEnd(); };
 
             searchBar = new Panel();
             searchBar.Dock = DockStyle.Top;
@@ -289,6 +334,10 @@ namespace Plonk
             searchBar.Resize += delegate { search.SetBounds(S(48), S(12), searchBar.Width - S(72), S(20)); };
             search.HandleCreated += delegate { Native.SendMessageText(search.Handle, 0x1501, (IntPtr)1, "Search history"); };
             search.TextChanged += delegate { Rebuild(); };
+            search.KeyDown += delegate(object o, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Escape) { e.SuppressKeyPress = true; e.Handled = true; ToggleSearch(); }
+            };
 
             drop = new DropZone(s);
             drop.Dock = DockStyle.Fill;
@@ -311,6 +360,7 @@ namespace Plonk
             list.AutoScroll = true;
             list.BackColor = Theme.Bg;
             list.Resize += delegate { Layout2(); };
+            list.HandleCreated += delegate { try { Native.SetWindowTheme(list.Handle, "DarkMode_Explorer", null); } catch (Exception) { } };
 
             empty = new EmptyState(s);
             empty.Dock = DockStyle.Fill;
@@ -319,15 +369,15 @@ namespace Plonk
             Controls.Add(list);
             Controls.Add(empty);
             Controls.Add(searchBar);
-            Controls.Add(actions);
+            Controls.Add(composer);
             Controls.Add(head);
             AllowDrop = true;
-            foreach (Control c in new Control[] { this, list, empty, head, actions, searchBar, sendClip, sendFile }) Dropable(c);
+            foreach (Control c in new Control[] { this, list, empty, head, composer, searchBar, attach, send }) Dropable(c);
 
             tick.Interval = 20000;
             tick.Tick += delegate { head.Invalidate(); };
             tick.Start();
-            Disposed += delegate { tick.Dispose(); note.Dispose(); };
+            Disposed += delegate { tick.Dispose(); };
 
             changed = delegate { if (!IsDisposed) BeginInvoke((MethodInvoker)delegate { Rebuild(); head.Invalidate(); }); };
             History.Changed += changed;
@@ -386,12 +436,38 @@ namespace Plonk
             }
             if (shown == 0 && q.Length > 0) list.Controls.Add(new DayLabel("Nothing matches \"" + q + "\"", s));
             foreach (Control c in list.Controls) Dropable(c);
-            searchBar.Visible = History.Items.Count >= 8 || q.Length > 0;
+            searchBar.Visible = searchOpen || q.Length > 0;
             empty.Visible = History.Items.Count == 0;
             list.Visible = History.Items.Count > 0;
             list.ResumeLayout();
             Layout2();
-            if (list.Controls.Count > 0) list.ScrollControlIntoView(list.Controls[list.Controls.Count - 1]);
+            ScrollToEnd();
+        }
+
+        // Like a chat: the newest is at the bottom and in view.
+        private void ScrollToEnd()
+        {
+            if (list.Controls.Count == 0) return;
+            list.PerformLayout();
+            list.AutoScrollPosition = new Point(0, list.DisplayRectangle.Height);
+            Layout2();
+        }
+
+        private bool searchOpen;
+
+        private void ToggleSearch()
+        {
+            searchOpen = !searchOpen;
+            if (!searchOpen && search.Text.Length > 0) search.Text = "";
+            searchBar.Visible = searchOpen;
+            if (searchOpen) search.Focus(); else box.Focus();
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.Escape && searchOpen) { ToggleSearch(); return true; }
+            if (keyData == (Keys.Control | Keys.F)) { if (!searchOpen) ToggleSearch(); else search.Focus(); return true; }
+            return base.ProcessCmdKey(ref msg, keyData);
         }
 
         private void Layout2()
@@ -544,7 +620,7 @@ namespace Plonk
         private readonly Timer t = new Timer();
         private readonly ToolTip tip = new ToolTip();
 
-        private const float MaxW = 264, MaxImg = 210, Side = 14, PadX = 13, PadY = 9, R = 16, Tail = 5;
+        private const float MaxW = 264, MaxImg = 170, Side = 14, PadX = 13, PadY = 9, R = 16, Tail = 5;
 
         public Bubble(RecentItem item, float s, Action<RecentItem> copy)
         {

@@ -566,6 +566,14 @@ namespace Plonk
             return it;
         }
 
+        // Text typed in the history, queued for the iPhone (UI thread).
+        public static void QueueText(string text)
+        {
+            RecentItem it = new RecentItem();
+            it.Out = true; it.Pending = true; it.Kind = "text"; it.Text = text; it.Label = Shorten(text);
+            History.Add(it);
+        }
+
         // Send a file or a dropped file: queued for the iPhone (UI thread).
         public static void QueueFile(string path)
         {

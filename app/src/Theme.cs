@@ -23,7 +23,7 @@ namespace Plonk
 
         public const string IcClose = "", IcDelete = "", IcQr = "", IcCheck = "",
             IcOpen = "", IcPhone = "", IcFile = "", IcPin = "",
-            IcPaste = "\uE77F", IcOpenFile = "\uE8E5", IcSearch = "\uE721", IcLink = "\uE71B";
+            IcPaste = "\uE77F", IcOpenFile = "\uE8E5", IcSearch = "\uE721", IcLink = "\uE71B", IcAdd = "\uE710", IcSend = "\uE724";
 
         private static readonly string text, semi, display, icons;
 
@@ -193,6 +193,41 @@ namespace Plonk
     }
 
     // A filled button with an optional glyph: the accent for the one main action, grey for the rest.
+    // Round send button at the end of the message box: blue when there is something to send.
+    internal sealed class SendButton : Control
+    {
+        private readonly float s;
+        private bool hover, ready;
+        public bool Ready { get { return ready; } set { if (ready != value) { ready = value; Invalidate(); } } }
+
+        public SendButton(float s)
+        {
+            this.s = s;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
+            Size = new Size((int)Math.Round(36 * s), (int)Math.Round(36 * s));
+            Cursor = Cursors.Hand;
+            BackColor = Theme.Bg;
+            AccessibleName = "Send";
+            AccessibleRole = AccessibleRole.PushButton;
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); hover = true; Invalidate(); }
+        protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hover = false; Invalidate(); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.Clear(BackColor);
+            Theme.Prepare(g);
+            g.ScaleTransform(s, s);
+            float w = Width / s, h = Height / s;
+            Color fill = ready ? (hover ? Theme.AccentHover : Theme.Accent) : Theme.Surface;
+            using (Brush b = new SolidBrush(fill)) g.FillEllipse(b, 0.5f, 0.5f, w - 1, h - 1);
+            using (Font f = Theme.Icons(14))
+                Theme.Centered(g, Theme.IcSend, f, ready ? Color.White : Theme.Faint, new RectangleF(1, 1, w, h));
+        }
+    }
+
     internal sealed class PillButton : Control
     {
         private readonly string glyph;

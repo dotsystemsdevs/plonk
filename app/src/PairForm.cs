@@ -20,10 +20,10 @@ namespace Plonk
         private float spin;
         private string hover = "";
 
-        private const float W = 560, H = 640;
+        private const float W = 560, H = 566;
         private static readonly RectangleF QrCard = new RectangleF(40, 28, 180, 180);
         private static readonly RectangleF List = new RectangleF(40, 244, 480, 204);
-        private static readonly RectangleF Btn = new RectangleF(392, 572, 128, 38);
+        private static readonly RectangleF Btn = new RectangleF(392, 508, 128, 38);
 
         public static void ShowSingle(Config config, Icon icon)
         {
@@ -158,7 +158,9 @@ namespace Plonk
             for (int i = 1; i < 3; i++)
                 using (Pen sep = new Pen(Theme.Hex("#2a2a30"))) g.DrawLine(sep, List.X, Row(i).Y, List.Right, Row(i).Y);
 
-            // Footer.
+            // Footer: a command bar like Windows 11 dialogs.
+            using (Brush well = new SolidBrush(Theme.Well)) g.FillRectangle(well, 0, 490, W, H - 490);
+            using (Pen ln = new Pen(Theme.Line)) g.DrawLine(ln, 0, 490, W, 490);
             using (Font small = Theme.Text(12.5f))
             using (Brush faint = new SolidBrush(Theme.Hex("#8b8b95")))
             {

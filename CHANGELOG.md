@@ -6,10 +6,10 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 
 ### Added
 - plonk has its own icon in the exe, so Start, the taskbar and Explorer show the plonk mark. Pin it to the taskbar: a click opens the history.
-- Send from the PC: Send clipboard and Send a file in the history, or drop files anywhere on it. They wait on the PC until the iPhone asks (Hey Siri, plonk) and then show as Delivered.
+- Send from the PC like a chat: type or paste in the message box at the bottom of the history (Enter sends, a pasted picture goes straight away), + for a file, or drop files anywhere on it. They wait on the PC until the iPhone asks (Hey Siri, plonk) and then show as Delivered.
 - The history shows when the iPhone was last seen and how many items are waiting for it.
 - Links from the iPhone get their own card with Open in browser, and open with a double-click in the history.
-- Search in the history once it holds a few items.
+- Search in the history with the search button or Ctrl+F. The history opens at the newest, with a dark scroll bar.
 - Quiet mode: no arrival card while Windows is in Do not disturb, a game or a presentation. It still lands on the clipboard and in the history.
 - Live setup: the pairing window ticks off firewall, setup page opened and first screenshot as they happen, and the setup page on the iPhone shows It works the moment the PC gets the first screenshot.
 
@@ -17,7 +17,7 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 - New look on the PC, in line with Windows 11: Segoe UI Variable and the system icons, smooth corners drawn by Windows, dark menus, and the plonk blue as the only accent.
 - History: icon buttons for Pair, Clear and Close, Today and Yesterday between the days, chat bubbles with a tail corner, and a short slide-in when it opens.
 - The arrival card looks like a Windows notification, slides in from the right, and a thin line along the bottom shows how long it stays (it waits while the mouse is on it).
-- Pairing window: title bar in the window colour, blue Done button, clearer line under the title.
+- Pairing window: title bar in the window colour, blue Done button, a command bar at the bottom like Windows 11 dialogs, no empty space.
 
 ## [0.1.3] - 2027-01-01
 
