@@ -118,6 +118,10 @@ namespace Plonk
         private readonly Action changed;
         private readonly TextBox search;
         private readonly TextBox box;
+        private readonly Panel composer;
+        private readonly PairView pairView;
+        private bool pairing;
+        internal static bool DraggingOut;   // a bubble is being dragged out: not a drop to send
         private readonly Panel searchBar;
         private readonly DropZone drop;
         private readonly Timer tick = new Timer();
@@ -129,18 +133,22 @@ namespace Plonk
 
         // Opens like the Wi-Fi or volume flyout: above the clock, no taskbar button,
         // gone when you click elsewhere. A second click on the tray icon closes it.
-        public static void ShowSingle(Icon icon, Action<RecentItem> copy, Action pair)
+        public static void ShowSingle(Icon icon, Config config, Action<RecentItem> copy, bool pair)
         {
-            if (current != null && !current.IsDisposed) { current.Close(); return; }
-            if ((DateTime.Now - closedAt).TotalMilliseconds < 400) return; // this click is what closed it
-            current = new HistoryForm(icon, copy, pair);
+            if (current != null && !current.IsDisposed)
+            {
+                if (pair) { current.SetPairing(true); current.Activate(); } else current.Close();
+                return;
+            }
+            if (!pair && (DateTime.Now - closedAt).TotalMilliseconds < 400) return; // this click is what closed it
+            current = new HistoryForm(icon, config, copy, pair);
             bool slide = !current.pinned;
             current.Show();
             current.Activate();
             if (slide) Theme.SlideIn(current, 0, current.S(14));
         }
 
-        private HistoryForm(Icon icon, Action<RecentItem> copy, Action pair)
+        private HistoryForm(Icon icon, Config config, Action<RecentItem> copy, bool pair)
         {
             this.copy = copy;
             using (Graphics g = CreateGraphics()) s = g.DpiX / 96f;
@@ -166,7 +174,7 @@ namespace Plonk
             }
             catch (Exception) { }
             Font = Theme.Text(14);
-            Deactivate += delegate { if (!dialogOpen && !pinned) Close(); };
+            Deactivate += delegate { if (!dialogOpen && !pinned && !pairing) Close(); };
             KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Escape) Close(); };
             HandleCreated += delegate
             {
@@ -207,7 +215,7 @@ namespace Plonk
             IconButton findBtn = new IconButton(Theme.IcSearch, "Search (Ctrl+F)", s);
             findBtn.Click += delegate { ToggleSearch(); };
             closeBtn.Click += delegate { Close(); };
-            pairBtn.Click += delegate { if (pair != null) pair(); };
+            pairBtn.Click += delegate { SetPairing(!pairing); };
             clearBtn.Click += delegate
             {
                 dialogOpen = true;
@@ -241,7 +249,7 @@ namespace Plonk
 
             // Send from the PC, like a chat: + for a file, type or paste in the box, Enter sends.
             // Everything waits here until the iPhone asks for it.
-            Panel composer = new Panel();
+            composer = new Panel();
             composer.Dock = DockStyle.Bottom;
             composer.Height = S(64);
             composer.BackColor = Theme.Bg;
@@ -266,18 +274,25 @@ namespace Plonk
                 g.ScaleTransform(s, s);
                 float cw = composer.Width / s, ch = composer.Height / s;
                 using (Pen ln = new Pen(Theme.Line)) g.DrawLine(ln, 0, 0.5f, cw, 0.5f);
-                using (GraphicsPath fp = Art.RoundRect(54, 12, cw - 54 - 60, ch - 24, (ch - 24) / 2))
+                using (GraphicsPath fp = Art.RoundRect(54, 12, cw - 54 - 60, ch - 24, 20))
                 using (Brush fb = new SolidBrush(Theme.Hex("#26262b"))) g.FillPath(fb, fp);
             };
             composer.Resize += delegate
             {
                 int ch = composer.Height;
-                attach.Location = new Point(S(14), (ch - attach.Height) / 2);
-                send.Location = new Point(composer.Width - S(14) - send.Width, (ch - send.Height) / 2);
-                box.SetBounds(S(70), S(22), composer.Width - S(70) - S(76), S(22));
+                attach.Location = new Point(S(14), ch - S(32) - attach.Height / 2);
+                send.Location = new Point(composer.Width - S(14) - send.Width, ch - S(32) - send.Height / 2);
+                box.SetBounds(S(70), S(22), composer.Width - S(70) - S(76), ch - S(42));
             };
             box.HandleCreated += delegate { Native.SendMessageText(box.Handle, 0x1501, (IntPtr)1, "Message your iPhone"); };
-            box.TextChanged += delegate { send.Ready = box.Text.Trim().Length > 0; };
+            box.TextChanged += delegate
+            {
+                send.Ready = box.Text.Trim().Length > 0;
+                // Grows with the message, up to five lines, like a chat box.
+                int lines = Math.Min(5, box.GetLineFromCharIndex(box.TextLength) + 1);
+                int h = S(64 + (lines - 1) * 20);
+                if (composer.Height != h) composer.Height = h;
+            };
             Action sendText = delegate
             {
                 string t = box.Text.Trim();
@@ -290,13 +305,8 @@ namespace Plonk
             box.KeyDown += delegate(object o, KeyEventArgs e)
             {
                 if (e.KeyCode == Keys.Enter && !e.Shift) { e.SuppressKeyPress = true; sendText(); }
-                else if (e.Control && e.KeyCode == Keys.V)
-                {
-                    // A picture or files cannot sit in a text box: they go straight to the iPhone.
-                    bool rich = false;
-                    try { rich = !Clipboard.ContainsText() && (Clipboard.ContainsImage() || Clipboard.ContainsFileDropList()); } catch (Exception) { }
-                    if (rich) { e.SuppressKeyPress = true; PlonkServer.QueueClipboard(); }
-                }
+                else if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; box.SelectedText = "\r\n"; }
+                else if (e.Control && e.KeyCode == Keys.V) { e.SuppressKeyPress = true; PasteInto(); }
             };
             attach.Click += delegate
             {
@@ -365,14 +375,20 @@ namespace Plonk
             empty = new EmptyState(s);
             empty.Dock = DockStyle.Fill;
 
+            pairView = new PairView(config, s);
+            pairView.Dock = DockStyle.Fill;
+            pairView.Visible = false;
+            pairView.Done += delegate { SetPairing(false); };
+
             Controls.Add(drop);
+            Controls.Add(pairView);
             Controls.Add(list);
             Controls.Add(empty);
             Controls.Add(searchBar);
             Controls.Add(composer);
             Controls.Add(head);
             AllowDrop = true;
-            foreach (Control c in new Control[] { this, list, empty, head, composer, searchBar, attach, send }) Dropable(c);
+            foreach (Control c in new Control[] { this, list, empty, head, composer, searchBar, attach, send, pairView }) Dropable(c);
 
             tick.Interval = 20000;
             tick.Tick += delegate { head.Invalidate(); };
@@ -382,7 +398,20 @@ namespace Plonk
             changed = delegate { if (!IsDisposed) BeginInvoke((MethodInvoker)delegate { Rebuild(); head.Invalidate(); }); };
             History.Changed += changed;
             FormClosed += delegate { History.Changed -= changed; current = null; closedAt = DateTime.Now; };
+            // No iPhone yet: the history starts as the pairing checklist.
             Rebuild();
+            if (pair || (Status.LastSeen == 0 && History.Items.Count == 0)) SetPairing(true);
+        }
+
+        // Pairing lives in the history: the QR button swaps the chat for the checklist and back.
+        private void SetPairing(bool on)
+        {
+            pairing = on;
+            if (on) { pairView.CanSkip = Status.LastSeen > 0 || History.Items.Count > 0; pairView.Restart(); }
+            pairView.Visible = on;
+            composer.Visible = !on;
+            if (on) { searchBar.Visible = false; list.Visible = false; empty.Visible = false; pairView.BringToFront(); }
+            else { Rebuild(); box.Focus(); }
         }
 
         private int S(float v) { return (int)Math.Round(v * s); }
@@ -393,7 +422,7 @@ namespace Plonk
             c.AllowDrop = true;
             c.DragEnter += delegate(object o, DragEventArgs e)
             {
-                if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
+                if (DraggingOut || !e.Data.GetDataPresent(DataFormats.FileDrop)) return;
                 string[] files = e.Data.GetData(DataFormats.FileDrop) as string[];
                 drop.Files = files;
                 drop.Visible = true;
@@ -407,7 +436,7 @@ namespace Plonk
             fresh = false;
             int waiting = History.PendingCount();
             string tail = waiting > 0 ? " · " + waiting + " waiting" : "";
-            if (Status.LastSeen == 0) return "No iPhone yet. Pair one with the QR button" + tail;
+            if (Status.LastSeen == 0) return "No iPhone yet" + tail;
             DateTime seen = new DateTime(Status.LastSeen);
             TimeSpan ago = DateTime.Now - seen;
             fresh = ago.TotalMinutes < 10;
@@ -424,25 +453,48 @@ namespace Plonk
             foreach (Control c in old) c.Dispose();
             DateTime day = DateTime.MinValue;
             string q = search.Text.Trim();
-            int shown = 0;
+            List<RecentItem> hits = new List<RecentItem>();
             foreach (RecentItem it in History.Items)
             {
                 if (q.Length > 0 && (it.Text ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0
                     && (it.Label ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                hits.Add(it);
+            }
+            int shown = hits.Count;
+            for (int i = 0; i < hits.Count; i++)
+            {
+                RecentItem it = hits[i];
                 DateTime d = new DateTime(it.At).Date;
                 if (d != day) { list.Controls.Add(new DayLabel(d, s)); day = d; }
-                list.Controls.Add(new Bubble(it, s, copy));
-                shown++;
+
+                // Screenshots taken one after another from the iPhone become one album card.
+                int j = i;
+                while (j + 1 < hits.Count && IsShot(it) && IsShot(hits[j + 1])
+                       && hits[j + 1].At - hits[j].At < TimeSpan.TicksPerMinute * 3
+                       && new DateTime(hits[j + 1].At).Date == d) j++;
+                RecentItem last = hits[j];
+                RecentItem next = j + 1 < hits.Count ? hits[j + 1] : null;
+                // Like a chat: one time stamp for a run of messages from the same side in the same minute.
+                bool compact = next != null && next.Out == last.Out && !last.Pending && last.DeliveredAt == 0
+                               && next.At - last.At < TimeSpan.TicksPerMinute && new DateTime(next.At).Date == d;
+                if (j > i)
+                {
+                    list.Controls.Add(new Album(hits.GetRange(i, j - i + 1), s, copy, compact, delegate { Layout2(); }));
+                    i = j;
+                }
+                else list.Controls.Add(new Bubble(it, s, copy, compact));
             }
             if (shown == 0 && q.Length > 0) list.Controls.Add(new DayLabel("Nothing matches \"" + q + "\"", s));
             foreach (Control c in list.Controls) Dropable(c);
-            searchBar.Visible = searchOpen || q.Length > 0;
-            empty.Visible = History.Items.Count == 0;
-            list.Visible = History.Items.Count > 0;
+            searchBar.Visible = !pairing && (searchOpen || q.Length > 0);
+            empty.Visible = !pairing && History.Items.Count == 0;
+            list.Visible = !pairing && History.Items.Count > 0;
             list.ResumeLayout();
             Layout2();
             ScrollToEnd();
         }
+
+        private static bool IsShot(RecentItem it) { return !it.Out && it.Kind == "image" && it.Path != null; }
 
         // Like a chat: the newest is at the bottom and in view.
         private void ScrollToEnd()
@@ -455,6 +507,15 @@ namespace Plonk
 
         private bool searchOpen;
 
+        // Text lands in the message box; a picture or files cannot sit there, so they go straight to the iPhone.
+        private void PasteInto()
+        {
+            bool rich = false;
+            try { rich = !Clipboard.ContainsText() && (Clipboard.ContainsImage() || Clipboard.ContainsFileDropList()); } catch (Exception) { }
+            if (rich) PlonkServer.QueueClipboard();
+            else box.Paste();
+        }
+
         private void ToggleSearch()
         {
             searchOpen = !searchOpen;
@@ -466,6 +527,12 @@ namespace Plonk
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
             if (keyData == Keys.Escape && searchOpen) { ToggleSearch(); return true; }
+            if (keyData == (Keys.Control | Keys.V) && !pairing && !box.Focused && !search.Focused)
+            {
+                box.Focus();
+                PasteInto();
+                return true;
+            }
             if (keyData == (Keys.Control | Keys.F)) { if (!searchOpen) ToggleSearch(); else search.Focus(); return true; }
             return base.ProcessCmdKey(ref msg, keyData);
         }
@@ -608,6 +675,171 @@ namespace Plonk
         }
     }
 
+    // A run of screenshots from the iPhone as one card, like a photo album in a chat.
+    // Click a picture to copy it, double-click to open, drag it into any app.
+    internal sealed class Album : Control, IFits
+    {
+        private readonly List<RecentItem> items;
+        private readonly float s;
+        private readonly Action<RecentItem> copy;
+        private readonly bool compact;
+        private readonly Action relayout;
+        private readonly List<RectangleF> cells = new List<RectangleF>();
+        private RectangleF box;
+        private int hover = -1, downIndex = -1;
+        private Point downAt;
+        private bool expanded;
+        private DateTime copiedAt = DateTime.MinValue;
+        private readonly Timer t = new Timer();
+
+        private const float MaxW = 264, Side = 14, Gap = 3, R = 14, MaxShown = 6;
+
+        public Album(List<RecentItem> items, float s, Action<RecentItem> copy, bool compact, Action relayout)
+        {
+            this.items = items;
+            this.s = s;
+            this.copy = copy;
+            this.compact = compact;
+            this.relayout = relayout;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            BackColor = Theme.Bg;
+            Cursor = Cursors.Hand;
+            t.Interval = 1400;
+            t.Tick += delegate { t.Stop(); Invalidate(); };
+        }
+
+        private int Visible2 { get { return expanded ? items.Count : (int)Math.Min(items.Count, MaxShown); } }
+        private bool HasMore(int i) { return !expanded && items.Count > MaxShown && i == MaxShown - 1; }
+
+        public void Fit(int width)
+        {
+            int n = Visible2;
+            int cols = n == 2 || n == 4 ? 2 : 3;
+            float cw = (MaxW - Gap * (cols - 1)) / cols;
+            float ch = cols == 2 ? 150 : 118;
+            int rows = (n + cols - 1) / cols;
+            cells.Clear();
+            for (int i = 0; i < n; i++)
+                cells.Add(new RectangleF(Side + (i % cols) * (cw + Gap), 4 + (i / cols) * (ch + Gap), cw, ch));
+            box = new RectangleF(Side, 4, MaxW, rows * ch + (rows - 1) * Gap);
+            Size = new Size(width, (int)Math.Ceiling((box.Height + 4 + (compact ? 4 : 24)) * s));
+            Invalidate();
+        }
+
+        private int Hit(Point p)
+        {
+            PointF q = new PointF(p.X / s, p.Y / s);
+            for (int i = 0; i < cells.Count; i++) if (cells[i].Contains(q)) return i;
+            return -1;
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            int h = Hit(e.Location);
+            if (h != hover) { hover = h; Invalidate(); }
+            if (e.Button == MouseButtons.Left && downIndex >= 0 && !HasMore(downIndex))
+                Bubble.DragOut(this, downAt, e, items[downIndex].Path);
+        }
+
+        protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hover = -1; Invalidate(); }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            downAt = e.Location;
+            downIndex = Hit(e.Location);
+            if (e.Button == MouseButtons.Right && downIndex >= 0) Menu(items[downIndex]).Show(this, e.Location);
+        }
+
+        protected override void OnMouseClick(MouseEventArgs e)
+        {
+            base.OnMouseClick(e);
+            int i = Hit(e.Location);
+            if (e.Button != MouseButtons.Left || i < 0) return;
+            if (HasMore(i)) { expanded = true; Fit(Width); if (relayout != null) relayout(); return; }
+            try { copy(items[i]); } catch (Exception) { }
+            copiedAt = DateTime.Now;
+            t.Stop(); t.Start();
+            Invalidate();
+        }
+
+        protected override void OnMouseDoubleClick(MouseEventArgs e)
+        {
+            base.OnMouseDoubleClick(e);
+            int i = Hit(e.Location);
+            if (e.Button != MouseButtons.Left || i < 0 || HasMore(i)) return;
+            try { if (File.Exists(items[i].Path)) Process.Start(items[i].Path); } catch (Exception) { }
+        }
+
+        private ContextMenuStrip Menu(RecentItem it)
+        {
+            ContextMenuStrip m = new ContextMenuStrip();
+            m.Items.Add("Copy", null, delegate { try { copy(it); } catch (Exception) { } });
+            m.Items.Add("Open", null, delegate { try { if (File.Exists(it.Path)) Process.Start(it.Path); } catch (Exception) { } });
+            m.Items.Add("Show in folder", null, delegate
+            {
+                try { Process.Start("explorer.exe", "/select,\"" + it.Path + "\""); } catch (Exception) { }
+            });
+            m.Items.Add("Remove from history", null, delegate { History.Cancel(it); });
+            m.Closed += delegate { BeginInvoke((MethodInvoker)delegate { m.Dispose(); }); };
+            DarkMenu.Apply(m);
+            return m;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.Clear(Theme.Bg);
+            Theme.Prepare(g);
+            g.ScaleTransform(s, s);
+
+            using (GraphicsPath outer = Art.RoundRect(box.X, box.Y, box.Width, box.Height, R, R, R, 5))
+            {
+                GraphicsState st = g.Save();
+                g.SetClip(outer);
+                using (Brush fill = new SolidBrush(Theme.Surface)) g.FillRectangle(fill, box);
+                for (int i = 0; i < cells.Count; i++)
+                {
+                    RectangleF c = cells[i];
+                    Image img = Bubble.Thumb(items[i].Path);
+                    if (img != null)
+                    {
+                        // Fill the cell, cropped from the middle.
+                        float k = Math.Max(c.Width / img.Width, c.Height / img.Height);
+                        float sw = c.Width / k, sh = c.Height / k;
+                        RectangleF src = new RectangleF((img.Width - sw) / 2, (img.Height - sh) / 2, sw, sh);
+                        g.DrawImage(img, c, src, GraphicsUnit.Pixel);
+                    }
+                    if (HasMore(i))
+                        using (Brush dim = new SolidBrush(Color.FromArgb(150, 0, 0, 0)))
+                        using (Font f = Theme.Semi(18))
+                        {
+                            g.FillRectangle(dim, c);
+                            Theme.Centered(g, "+" + (items.Count - MaxShown + 1), f, Color.White, c);
+                        }
+                    else if (i == hover)
+                        using (Brush dim = new SolidBrush(Color.FromArgb(46, 0, 0, 0))) g.FillRectangle(dim, c);
+                }
+                g.Restore(st);
+                using (Pen edge = new Pen(Theme.Line)) g.DrawPath(edge, outer);
+            }
+
+            bool justCopied = (DateTime.Now - copiedAt).TotalMilliseconds < 1400;
+            if (compact && !justCopied) return;
+            string meta = justCopied ? "Copied" : items.Count + " screenshots · " + new DateTime(items[items.Count - 1].At).ToString("HH:mm");
+            using (Font mf = justCopied ? Theme.Semi(11.5f) : Theme.Text(11.5f))
+            using (Brush mb = new SolidBrush(justCopied ? Theme.Ink : Theme.Faint))
+                g.DrawString(meta, mf, mb, box.X + 2, compact ? box.Bottom - 18 : box.Bottom + 4);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) t.Dispose();
+            base.Dispose(disposing);
+        }
+    }
+
     internal sealed class Bubble : Control, IFits
     {
         private readonly RecentItem item;
@@ -622,9 +854,13 @@ namespace Plonk
 
         private const float MaxW = 264, MaxImg = 170, Side = 14, PadX = 13, PadY = 9, R = 16, Tail = 5;
 
-        public Bubble(RecentItem item, float s, Action<RecentItem> copy)
+        private readonly bool compact;
+        private Point downAt;
+
+        public Bubble(RecentItem item, float s, Action<RecentItem> copy, bool compact)
         {
             this.item = item;
+            this.compact = compact;
             this.s = s;
             this.copy = copy;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
@@ -639,6 +875,7 @@ namespace Plonk
             m.Items.Add("Copy", null, delegate { DoCopy(); });
             if (IsLink) m.Items.Add("Open in browser", null, delegate { Theme.OpenLink(item.Text); });
             if (item.Out && item.Pending) m.Items.Add("Don't send", null, delegate { History.Cancel(item); });
+            if (item.Out && !item.Pending) m.Items.Add("Send again", null, delegate { SendAgain(item); });
             if (item.Path != null)
             {
                 m.Items.Add("Open", null, delegate { OpenFile(); });
@@ -647,8 +884,36 @@ namespace Plonk
                     try { Process.Start("explorer.exe", "/select,\"" + item.Path + "\""); } catch (Exception) { }
                 });
             }
+            if (!(item.Out && item.Pending)) m.Items.Add("Remove from history", null, delegate { History.Cancel(item); });
             DarkMenu.Apply(m);
             ContextMenuStrip = m;
+        }
+
+        internal static void SendAgain(RecentItem it)
+        {
+            if (it.Kind == "text" && it.Text != null) PlonkServer.QueueText(it.Text);
+            else if (it.Path != null) PlonkServer.QueueFile(it.Path);
+        }
+
+        // Drag a picture or file out of the history into any app, like from Explorer.
+        internal static bool DragOut(Control c, Point downAt, MouseEventArgs e, string path)
+        {
+            if (e.Button != MouseButtons.Left || path == null || !File.Exists(path)) return false;
+            Size d = SystemInformation.DragSize;
+            if (Math.Abs(e.X - downAt.X) < d.Width && Math.Abs(e.Y - downAt.Y) < d.Height) return false;
+            HistoryForm.DraggingOut = true;
+            try { c.DoDragDrop(new DataObject(DataFormats.FileDrop, new string[] { path }), DragDropEffects.Copy); }
+            catch (Exception) { }
+            finally { HistoryForm.DraggingOut = false; }
+            return true;
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); downAt = e.Location; }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            if (e.Button == MouseButtons.Left) DragOut(this, downAt, e, item.Path);
         }
 
         private string Body()
@@ -686,7 +951,7 @@ namespace Plonk
             float bh = thumb != null ? content.Height : content.Height + 2 * PadY;
             float x = item.Out ? w - Side - bw : Side;
             box = new RectangleF(x, 4, bw, bh);
-            Size = new Size(width, (int)Math.Ceiling((bh + 4 + 24) * s));
+            Size = new Size(width, (int)Math.Ceiling((bh + 4 + (compact ? 4 : 24)) * s));
             Invalidate();
         }
 
@@ -761,6 +1026,19 @@ namespace Plonk
             }
 
             bool justCopied = (DateTime.Now - copiedAt).TotalMilliseconds < 1400;
+            if (compact)
+            {
+                // No room for a time line: say Copied beside the bubble.
+                if (!justCopied) return;
+                using (Font mf = Theme.Semi(11.5f))
+                using (Brush mb = new SolidBrush(Theme.Ink))
+                {
+                    SizeF ms = g.MeasureString("Copied", mf);
+                    float cx = item.Out ? box.X - ms.Width - 6 : box.Right + 6;
+                    g.DrawString("Copied", mf, mb, cx, box.Y + (box.Height - ms.Height) / 2);
+                }
+                return;
+            }
             string when = new DateTime(item.At).ToString("HH:mm");
             string meta;
             if (justCopied) meta = "Copied";
@@ -785,7 +1063,7 @@ namespace Plonk
         // Decoded once per file and shared, so a new arrival does not re-read 100 PNGs on the UI thread.
         private static readonly Dictionary<string, Image> cache = new Dictionary<string, Image>(StringComparer.OrdinalIgnoreCase);
 
-        private static Image Thumb(string path)
+        internal static Image Thumb(string path)
         {
             Image hit;
             if (cache.TryGetValue(path, out hit)) return hit;

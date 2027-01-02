@@ -11,13 +11,19 @@ All notable changes to plonk. The format follows [Keep a Changelog](https://keep
 - Links from the iPhone get their own card with Open in browser, and open with a double-click in the history.
 - Search in the history with the search button or Ctrl+F. The history opens at the newest, with a dark scroll bar.
 - Quiet mode: no arrival card while Windows is in Do not disturb, a game or a presentation. It still lands on the clipboard and in the history.
-- Live setup: the pairing window ticks off firewall, setup page opened and first screenshot as they happen, and the setup page on the iPhone shows It works the moment the PC gets the first screenshot.
+- Live setup inside the history: with no iPhone yet the history opens as the QR code and a checklist that ticks off firewall, setup page opened and first screenshot as they happen (the QR button brings it back). The setup page on the iPhone shows It works the moment the PC gets the first screenshot.
+- Screenshots taken one after another become one album card. Click a picture to copy it, double-click to open, +N shows the rest.
+- Drag a picture or file from the history straight into any app.
+- Send again and Remove from history on the right-click menu.
+- One time stamp for a run of messages in the same minute, like a chat.
+- The message box grows up to five lines (Shift+Enter for a new line), and Ctrl+V works anywhere in the history.
+- Ctrl+Alt+P opens the history from anywhere.
+- The tray tip shows how many items wait for the iPhone.
 
 ### Changed
 - New look on the PC, in line with Windows 11: Segoe UI Variable and the system icons, smooth corners drawn by Windows, dark menus, and the plonk blue as the only accent.
 - History: icon buttons for Pair, Clear and Close, Today and Yesterday between the days, chat bubbles with a tail corner, and a short slide-in when it opens.
 - The arrival card looks like a Windows notification, slides in from the right, and a thin line along the bottom shows how long it stays (it waits while the mouse is on it).
-- Pairing window: title bar in the window colour, blue Done button, a command bar at the bottom like Windows 11 dialogs, no empty space.
 
 ## [0.1.3] - 2027-01-01
 

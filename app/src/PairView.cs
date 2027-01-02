@@ -6,74 +6,47 @@ using System.Windows.Forms;
 
 namespace Plonk
 {
-    // Pairing as a live checklist: the QR code, then three rows that tick themselves off as the
-    // PC sees the firewall, the setup page and the first screenshot. No guessing whether it worked.
-    public sealed class PairForm : Form
+    // Pairing inside the history, as a live checklist: the QR code, then three rows that tick
+    // themselves off as the PC sees the firewall, the setup page and the first screenshot.
+    // No separate window, and no guessing whether it worked.
+    internal sealed class PairView : Control
     {
-        private static PairForm current;
-
         private readonly QrCode qr;
         private readonly string hostText;
         private readonly float s;
-        private readonly long openedAt = DateTime.Now.Ticks;
         private readonly Timer tick = new Timer();
+        private long openedAt = DateTime.Now.Ticks;
         private float spin;
         private string hover = "";
 
-        private const float W = 560, H = 566;
-        private static readonly RectangleF QrCard = new RectangleF(40, 28, 180, 180);
-        private static readonly RectangleF List = new RectangleF(40, 244, 480, 204);
-        private static readonly RectangleF Btn = new RectangleF(392, 508, 128, 38);
+        public event Action Done;
+        public bool CanSkip;   // an iPhone has been paired before: offer "Later"
 
-        public static void ShowSingle(Config config, Icon icon)
-        {
-            if (current != null && !current.IsDisposed)
-            {
-                if (current.WindowState == FormWindowState.Minimized) current.WindowState = FormWindowState.Normal;
-                current.Activate();
-                return;
-            }
-            current = new PairForm(config, icon);
-            current.Show();
-            current.Activate();
-        }
+        private const float Qr = 150, RowH = 58;
 
-        private PairForm(Config config, Icon icon)
+        public PairView(Config config, float s)
         {
+            this.s = s;
             string ip = Net.LanIp();
             hostText = ip + ":" + config.Port;
             qr = QrCode.EncodeText("http://" + hostText + "/setup?t=" + config.Token);
-
-            using (Graphics g = CreateGraphics()) s = g.DpiX / 96f;
-
-            Text = "plonk";
-            Icon = icon;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             BackColor = Theme.Bg;
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            MaximizeBox = false;
-            MinimizeBox = false;
-            StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size((int)Math.Round(W * s), (int)Math.Round(H * s));
-            DoubleBuffered = true;
-            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
-            KeyPreview = true;
-
             tick.Interval = 60;
-            tick.Tick += delegate { spin = (spin + 14) % 360; Invalidate(); if (AllDone) tick.Stop(); };
-            tick.Start();
-            FormClosed += delegate { tick.Dispose(); current = null; };
+            tick.Tick += delegate { spin = (spin + 14) % 360; Invalidate(); };
         }
 
-        protected override void OnHandleCreated(EventArgs e)
+        // Shown again: start the checklist from now, so an old screenshot does not tick the last row.
+        public void Restart()
         {
-            base.OnHandleCreated(e);
-            Theme.DarkTitle(Handle);
+            openedAt = DateTime.Now.Ticks;
+            Invalidate();
         }
 
-        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        protected override void OnVisibleChanged(EventArgs e)
         {
-            if (keyData == Keys.Enter || keyData == Keys.Escape) { Close(); return true; }
-            return base.ProcessCmdKey(ref msg, keyData);
+            base.OnVisibleChanged(e);
+            if (Visible) tick.Start(); else tick.Stop();
         }
 
         // ---- what the PC has seen ----
@@ -82,14 +55,20 @@ namespace Plonk
         private bool FirewallBad { get { return Status.Firewall == 2; } }
         private bool PageOpened { get { return Status.SetupOpened > openedAt - TimeSpan.TicksPerMinute * 10; } }
         private bool ShotArrived { get { return Status.LastReceived > openedAt; } }
-        private bool AllDone { get { return ShotArrived; } }
+        public bool AllDone { get { return ShotArrived; } }
 
-        private RectangleF Row(int i) { return new RectangleF(List.X, List.Y + i * 68, List.Width, 68); }
+        private float W { get { return Width / s; } }
+        private RectangleF QrCard { get { return new RectangleF((W - Qr) / 2, 16, Qr, Qr); } }
+        private RectangleF List { get { return new RectangleF(16, 262, W - 32, RowH * 3); } }
+        private RectangleF Btn { get { return new RectangleF(W - 16 - 104, Height / s - 52, 104, 36); } }
+        private bool ShowBtn { get { return AllDone || CanSkip; } }
+
+        private RectangleF Row(int i) { return new RectangleF(List.X, List.Y + i * RowH, List.Width, RowH); }
 
         private string Hit(Point p)
         {
             PointF q = new PointF(p.X / s, p.Y / s);
-            if (Btn.Contains(q)) return "btn";
+            if (ShowBtn && Btn.Contains(q)) return "btn";
             if (FirewallBad && Row(0).Contains(q)) return "fw";
             return "";
         }
@@ -102,12 +81,14 @@ namespace Plonk
             if (h != hover) { hover = h; Invalidate(); }
         }
 
+        protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hover = ""; Invalidate(); }
+
         protected override void OnMouseClick(MouseEventArgs e)
         {
             base.OnMouseClick(e);
             if (e.Button != MouseButtons.Left) return;
             string h = Hit(e.Location);
-            if (h == "btn") Close();
+            if (h == "btn") { if (Done != null) Done(); }
             else if (h == "fw")
                 try { Process.Start("control.exe", "/name Microsoft.WindowsFirewall /page pageConfigureApps"); } catch (Exception) { }
         }
@@ -118,60 +99,61 @@ namespace Plonk
             g.Clear(Theme.Bg);
             Theme.Prepare(g);
             g.ScaleTransform(s, s);
+            float w = W;
 
-            // Heading next to the code.
-            using (Font title = Theme.Display(26))
-            using (Font body = Theme.Text(14.5f))
+            using (Font title = Theme.Display(20))
+            using (Font body = Theme.Text(13))
             using (Brush ink = new SolidBrush(Theme.Ink))
             using (Brush soft = new SolidBrush(Theme.Hex("#c9c9d1")))
+            using (StringFormat c = new StringFormat())
             {
-                g.DrawString(AllDone ? "Your iPhone is set up" : "Pair your iPhone", title, ink, new RectangleF(244, 36, 280, 70));
+                c.Alignment = StringAlignment.Center;
+                g.DrawString(AllDone ? "Your iPhone is set up" : "Pair your iPhone", title, ink, new RectangleF(0, 184, w, 30), c);
                 string line = AllDone
-                    ? "Screenshots now land here by themselves. Sending from the PC: Send clipboard in the history."
-                    : "Point the iPhone camera at the code. The page that opens walks you through it, and this window follows along.";
-                g.DrawString(line, body, soft, new RectangleF(246, AllDone ? 110 : 80, 276, 120));
+                    ? "Screenshots land here by themselves. Type below to send to the iPhone."
+                    : "Point the iPhone camera at the code.";
+                g.DrawString(line, body, soft, new RectangleF(28, 216, w - 56, 40), c);
             }
 
-            // The rows.
             using (GraphicsPath box = Art.RoundRect(List.X, List.Y, List.Width, List.Height, 10))
             using (Pen edge = new Pen(Theme.Line)) g.DrawPath(edge, box);
 
             if (FirewallBad)
-                DrawRow(g, 0, "bad", "Windows Firewall blocks plonk", "Click here, find plonk and tick Private", hover == "fw");
+                DrawRow(g, 0, "bad", "Windows Firewall blocks plonk", "Click here, find plonk, tick Private", hover == "fw");
             else if (FirewallOk)
-                DrawRow(g, 0, "done", "Windows lets the iPhone in", "Firewall allows plonk on this network", false);
+                DrawRow(g, 0, "done", "Windows lets the iPhone in", "Firewall allows plonk here", false);
             else
                 DrawRow(g, 0, "active", "Checking Windows Firewall", "One moment", false);
 
             if (PageOpened)
                 DrawRow(g, 1, "done", "iPhone opened the setup page", new DateTime(Status.SetupOpened).ToString("HH:mm"), false);
             else
-                DrawRow(g, 1, "active", "Scan the code with the iPhone camera", "The setup page opens in Safari", false);
+                DrawRow(g, 1, "active", "Scan the code with the camera", "The setup page opens in Safari", false);
 
             if (ShotArrived)
-                DrawRow(g, 2, "done", "First screenshot arrived", new DateTime(Status.LastReceived).ToString("HH:mm") + ". It is on your clipboard.", false);
+                DrawRow(g, 2, "done", "First screenshot arrived", new DateTime(Status.LastReceived).ToString("HH:mm") + ", on your clipboard", false);
             else if (PageOpened)
-                DrawRow(g, 2, "active", "Waiting for your first screenshot", "Finish the steps, then press side button + volume up", false);
+                DrawRow(g, 2, "active", "Waiting for a screenshot", "Side button + volume up", false);
             else
-                DrawRow(g, 2, "todo", "First screenshot", "Comes after the steps on the iPhone", false);
+                DrawRow(g, 2, "todo", "First screenshot", "After the steps on the iPhone", false);
 
             for (int i = 1; i < 3; i++)
                 using (Pen sep = new Pen(Theme.Hex("#2a2a30"))) g.DrawLine(sep, List.X, Row(i).Y, List.Right, Row(i).Y);
 
-            // Footer: a command bar like Windows 11 dialogs.
-            using (Brush well = new SolidBrush(Theme.Well)) g.FillRectangle(well, 0, 490, W, H - 490);
-            using (Pen ln = new Pen(Theme.Line)) g.DrawLine(ln, 0, 490, W, 490);
-            using (Font small = Theme.Text(12.5f))
-            using (Brush faint = new SolidBrush(Theme.Hex("#8b8b95")))
+            using (Font small = Theme.Text(12))
+            using (Brush faint = new SolidBrush(Theme.Faint))
             {
-                g.DrawString("This PC: " + hostText, small, faint, new PointF(40, Btn.Y + 10));
-                g.DrawString("If Windows asks, allow plonk on private networks.", small, faint, new PointF(40, List.Bottom + 14));
+                g.DrawString("This PC: " + hostText, small, faint, new PointF(18, Btn.Y + 9));
+                if (!AllDone) g.DrawString("If Windows asks, allow plonk on private networks.", small, faint, new PointF(18, List.Bottom + 10));
             }
-            Color fill = AllDone ? (hover == "btn" ? Theme.AccentHover : Theme.Accent) : (hover == "btn" ? Theme.SurfaceHover : Theme.Surface);
-            using (GraphicsPath bp = Art.RoundRect(Btn.X, Btn.Y, Btn.Width, Btn.Height, 6))
-            using (Brush b = new SolidBrush(fill)) g.FillPath(b, bp);
-            using (Font bf = Theme.Semi(14))
-                Theme.Centered(g, AllDone ? "Done" : "Do it later", bf, AllDone ? Color.White : Theme.Ink, Btn);
+            if (ShowBtn)
+            {
+                Color fill = AllDone ? (hover == "btn" ? Theme.AccentHover : Theme.Accent) : (hover == "btn" ? Theme.SurfaceHover : Theme.Surface);
+                using (GraphicsPath bp = Art.RoundRect(Btn.X, Btn.Y, Btn.Width, Btn.Height, 6))
+                using (Brush b = new SolidBrush(fill)) g.FillPath(b, bp);
+                using (Font bf = Theme.Semi(13.5f))
+                    Theme.Centered(g, AllDone ? "Done" : "Later", bf, AllDone ? Color.White : Theme.Ink, Btn);
+            }
 
             DrawQr(g);
         }
@@ -183,16 +165,16 @@ namespace Plonk
                 using (GraphicsPath p = RowShape(r, i))
                 using (Brush b = new SolidBrush(hot ? Theme.Hex("#3a2326") : Theme.Hex("#22283a"))) g.FillPath(b, p);
 
-            RectangleF dot = new RectangleF(r.X + 16, r.Y + 21, 26, 26);
+            RectangleF dot = new RectangleF(r.X + 14, r.Y + 17, 24, 24);
             if (state == "done")
             {
                 using (Brush b = new SolidBrush(Theme.Hex("#1f7a50"))) g.FillEllipse(b, dot);
-                using (Font f = Theme.Icons(12)) Theme.Centered(g, Theme.IcCheck, f, Color.White, new RectangleF(dot.X, dot.Y + 1, dot.Width, dot.Height));
+                using (Font f = Theme.Icons(11)) Theme.Centered(g, Theme.IcCheck, f, Color.White, new RectangleF(dot.X, dot.Y + 1, dot.Width, dot.Height));
             }
             else if (state == "bad")
             {
                 using (Brush b = new SolidBrush(Theme.Hex("#b3404a"))) g.FillEllipse(b, dot);
-                using (Font f = Theme.Icons(11)) Theme.Centered(g, Theme.IcClose, f, Color.White, new RectangleF(dot.X, dot.Y + 1, dot.Width, dot.Height));
+                using (Font f = Theme.Icons(10)) Theme.Centered(g, Theme.IcClose, f, Color.White, new RectangleF(dot.X, dot.Y + 1, dot.Width, dot.Height));
             }
             else if (state == "active")
             {
@@ -202,16 +184,16 @@ namespace Plonk
             else
             {
                 using (Pen ring = new Pen(Theme.Line, 1.5f)) g.DrawEllipse(ring, RectangleF.Inflate(dot, -1, -1));
-                using (Font f = Theme.Semi(12)) Theme.Centered(g, (i + 1).ToString(), f, Theme.Muted, dot);
+                using (Font f = Theme.Semi(11)) Theme.Centered(g, (i + 1).ToString(), f, Theme.Muted, dot);
             }
 
-            using (Font tf = Theme.Semi(14))
-            using (Font sf = Theme.Text(12.5f))
+            using (Font tf = Theme.Semi(13.5f))
+            using (Font sf = Theme.Text(12))
             using (Brush ink = new SolidBrush(state == "todo" ? Theme.Muted : Theme.Ink))
             using (Brush muted = new SolidBrush(state == "active" || hot ? Theme.Hex("#c9c9d1") : Theme.Muted))
             {
-                g.DrawString(title, tf, ink, r.X + 56, r.Y + 14);
-                g.DrawString(sub, sf, muted, new RectangleF(r.X + 56, r.Y + 36, r.Width - 72, 20));
+                g.DrawString(title, tf, ink, r.X + 50, r.Y + 10);
+                g.DrawString(sub, sf, muted, new RectangleF(r.X + 50, r.Y + 31, r.Width - 60, 20));
             }
         }
 
@@ -228,17 +210,18 @@ namespace Plonk
         // White card with rounded corners, then crisp modules in whole device pixels.
         private void DrawQr(Graphics g)
         {
-            using (GraphicsPath p = Art.RoundRect(QrCard.X, QrCard.Y, QrCard.Width, QrCard.Height, 12))
+            RectangleF card = QrCard;
+            using (GraphicsPath p = Art.RoundRect(card.X, card.Y, card.Width, card.Height, 12))
                 g.FillPath(Brushes.White, p);
 
             g.ResetTransform();
             g.SmoothingMode = SmoothingMode.None;
             g.PixelOffsetMode = PixelOffsetMode.None;
             int n = qr.Size;
-            int cardPx = (int)Math.Round(QrCard.Width * s);
-            int cardX = (int)Math.Round(QrCard.X * s);
-            int cardY = (int)Math.Round(QrCard.Y * s);
-            int mp = (int)Math.Floor(156 * s / n);
+            int cardPx = (int)Math.Round(card.Width * s);
+            int cardX = (int)Math.Round(card.X * s);
+            int cardY = (int)Math.Round(card.Y * s);
+            int mp = (int)Math.Floor((card.Width - 22) * s / n);
             if (mp < 1) mp = 1;
             int qrPx = mp * n;
             int ox = cardX + (cardPx - qrPx) / 2;
@@ -257,6 +240,12 @@ namespace Plonk
                     }
                 }
             }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) tick.Dispose();
+            base.Dispose(disposing);
         }
     }
 }

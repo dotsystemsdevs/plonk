@@ -140,8 +140,28 @@ namespace Plonk
         }
     }
 
+    // A global shortcut: RegisterHotKey on a hidden message window. Taken by another app: no shortcut, no error.
+    internal sealed class Hotkey : NativeWindow
+    {
+        private readonly Action hit;
+
+        public Hotkey(Action hit)
+        {
+            this.hit = hit;
+            CreateHandle(new CreateParams());
+            try { Native.RegisterHotKey(Handle, 1, 0x0001 | 0x0002 | 0x4000, (int)Keys.P); } catch (Exception) { } // Alt, Ctrl, no repeat
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0x0312 && hit != null) hit(); // WM_HOTKEY
+            base.WndProc(ref m);
+        }
+    }
+
     public static class Native
     {
+        [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr hwnd, int id, int mods, int vk);
         [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
         [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)] public static extern int SetWindowTheme(IntPtr hwnd, string app, string idList);
         [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h);
@@ -176,7 +196,7 @@ namespace Plonk
             IntPtr force = sync.Handle;
 
             menu = new ContextMenuStrip();
-            menu.Items.Add("History", null, delegate { ShowHistory(); });
+            menu.Items.Add("History  (Ctrl+Alt+P)", null, delegate { ShowHistory(false); });
             menu.Items.Add("Pair iPhone...", null, delegate { ShowPair(); });
             menu.Items.Add("Open plonk folder", null, delegate { OpenFolder(); });
             recentMenu = new ToolStripMenuItem("Recent");
@@ -197,7 +217,7 @@ namespace Plonk
             tray.ContextMenuStrip = menu;
             tray.MouseUp += delegate(object s, MouseEventArgs e)
             {
-                if (e.Button == MouseButtons.Left) { if (config.IsNew) ShowPair(); else ShowHistory(); }
+                if (e.Button == MouseButtons.Left) ShowHistory(false);
             };
             tray.Visible = true;
             tray.BalloonTipClicked += delegate { if (firewallBlocked) OpenFirewall(); firewallBlocked = false; };
@@ -242,7 +262,7 @@ namespace Plonk
                 while (true)
                 {
                     showEvent.WaitOne();
-                    try { sync.BeginInvoke((MethodInvoker)delegate { if (History.Items.Count > 0) ShowHistory(); else ShowPair(); }); }
+                    try { sync.BeginInvoke((MethodInvoker)delegate { ShowHistory(false); }); }
                     catch (Exception) { return; }
                 }
             });
@@ -265,8 +285,12 @@ namespace Plonk
             CheckFirewall();
 
             // Opened by hand: show the QR code right away. Started with Windows: stay quietly in the tray.
-            if (config.IsNew || (!background && History.Items.Count == 0)) ShowPair();
-            else if (!background) ShowHistory();
+            if (config.IsNew || !background) ShowHistory(config.IsNew);
+
+            // Ctrl+Alt+P opens the history from anywhere.
+            hotkey = new Hotkey(delegate { ShowHistory(false); });
+            History.Changed += delegate { try { sync.BeginInvoke((MethodInvoker)delegate { TrayText(); }); } catch (Exception) { } };
+            TrayText();
         }
 
         // A dismissed Windows Firewall prompt leaves a silent Block rule: nothing
@@ -319,14 +343,26 @@ namespace Plonk
             tray.ShowBalloonTip(3000, title, text, ToolTipIcon.None);
         }
 
-        private void ShowHistory()
+        private Hotkey hotkey;
+
+        private void ShowHistory(bool pair)
         {
-            HistoryForm.ShowSingle(icon, delegate(RecentItem it) { CopyAgain(it, false); }, delegate { ShowPair(); });
+            HistoryForm.ShowSingle(icon, config, delegate(RecentItem it) { CopyAgain(it, false); }, pair);
         }
 
         private void ShowPair()
         {
-            PairForm.ShowSingle(config, icon);
+            ShowHistory(true);
+        }
+
+        // The tray tip says what waits for the iPhone, so a glance at the clock area is enough.
+        private void TrayText()
+        {
+            if (firewallBlocked || Status.Firewall == 2) { tray.Text = "plonk: blocked by Windows Firewall"; return; }
+            if (!server.Running) { tray.Text = "plonk: not running"; return; }
+            int n = History.PendingCount();
+            string t = n > 0 ? "plonk: " + n + " waiting for your iPhone" : "plonk: ready on " + Environment.MachineName;
+            tray.Text = t.Length > 63 ? t.Substring(0, 63) : t;
         }
 
         private void OpenFolder()
